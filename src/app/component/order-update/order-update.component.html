@@ -1,0 +1,145 @@
+<div class="container mt-3">
+  <h2>Update Purchase Order</h2>
+
+  <!-- 🔍 Search and Table -->
+  <div *ngIf="!selectedOrder">
+    <input type="text" class="form-control mb-3"
+           placeholder="Search by PO ID or Customer Name"
+           [(ngModel)]="searchValue" (input)="onSearchChange(searchValue)">
+
+    <table class="table table-bordered table-hover">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Supplier / Customer</th>
+          <th>Order Type</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let order of orders">
+          <td>{{ order.id }}</td>
+          <td>{{ order.customerName || order.supplierId }}</td>
+          <td>{{ order.orderType }}</td>
+          <td>{{ order.status }}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" (click)="selectOrder(order)">View / Edit</button>
+            <button class="btn btn-sm btn-info text-white" (click)="downloadInvoice(order.id)">Invoice</button>
+          </td>
+        </tr>
+        <tr *ngIf="orders.length === 0">
+          <td colspan="5" class="text-center text-muted">No orders found</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ✅ Pagination -->
+    <!-- ✅ Pagination -->
+<div class="d-flex justify-content-center align-items-center mt-2" *ngIf="showPagination">
+  <button class="btn btn-outline-primary btn-sm me-2"
+          (click)="changePage(currentPage - 1)" [disabled]="currentPage === 1">
+    ◀ Prev
+  </button>
+
+  <ng-container *ngFor="let page of paginationRange">
+    <button *ngIf="page !== '...'"
+            class="btn btn-sm me-1"
+            [ngClass]="{'btn-primary': currentPage === page, 'btn-outline-primary': currentPage !== page}"
+            (click)="changePage(page)">
+      {{ page }}
+    </button>
+
+    <span *ngIf="page === '...'" class="text-muted me-1">...</span>
+  </ng-container>
+
+  <button class="btn btn-outline-primary btn-sm ms-2"
+          (click)="changePage(currentPage + 1)" [disabled]="currentPage === totalPages">
+    Next ▶
+  </button>
+</div>
+
+
+  <!-- 📄 Selected Order -->
+  <div *ngIf="selectedOrder" class="card mt-4 p-3 shadow-sm">
+    <h4>Order #{{ selectedOrder.id }}</h4>
+
+    <button class="btn btn-secondary mb-3" (click)="resetSelectedOrder()">⬅ Back to List</button>
+
+    <p><strong>Order Type:</strong> {{ selectedOrder.orderType }}</p>
+    <p><strong>Status:</strong> {{ selectedOrder.status }}</p>
+
+    <!-- CUSTOMER -->
+    <div *ngIf="selectedOrder.orderType === 'CUSTOMER'">
+      <p><strong>Customer Name:</strong> {{ selectedOrder.customerName }}</p>
+      <p><strong>Email:</strong> {{ selectedOrder.customerEmail }}</p>
+      <p><strong>Mobile:</strong> {{ selectedOrder.customerMobile }}</p>
+      <p><strong>Address:</strong> {{ selectedOrder.customerAddress }}</p>
+    </div>
+
+    <!-- SUPPLIER -->
+    <div *ngIf="selectedOrder.orderType === 'SUPPLIER'">
+      <p><strong>Supplier ID:</strong> {{ selectedOrder.supplierId }}</p>
+    </div>
+
+    <button class="btn btn-warning mb-3" (click)="toggleEdit()">
+      {{ isEditMode ? 'Cancel Edit' : 'Edit Order' }}
+    </button>
+
+    <div *ngIf="isEditMode">
+      <div *ngFor="let item of selectedOrder.items; let i = index" class="row mb-3">
+        <div class="col-md-3" *ngIf="selectedOrder.orderType === 'CUSTOMER'">
+          <label>Product</label>
+          <select class="form-control" [(ngModel)]="item.productName" (change)="onProductChange(i)">
+            <option value="">-- Select Product --</option>
+            <option *ngFor="let name of productNames" [value]="name">{{ name }}</option>
+          </select>
+        </div>
+
+        <!-- <div class="col-md-3" *ngIf="selectedOrder.orderType === 'SUPPLIER'">
+          <label>Raw Material</label>
+          <select class="form-control" [(ngModel)]="item.rawMaterialName" (change)="onRawMaterialChange(i)">
+            <option value="">-- Select Raw Material --</option>
+            <option *ngFor="let name of rawMaterialNames" [value]="name">{{ name }}</option>
+          </select>
+        </div> -->
+        <!-- SUPPLIER DROPDOWN -->
+<div class="col-md-3" *ngIf="selectedOrder.orderType === 'SUPPLIER'">
+  <label>Raw Material</label>
+  <select class="form-control"
+          [(ngModel)]="item.rawMaterialName"
+          (change)="onRawMaterialChange(i)"
+          [disabled]="!selectedOrder?.supplierId">
+    <option value="">-- Select Raw Material --</option>
+    <option *ngFor="let name of rawMaterialNames" [value]="name">{{ name }}</option>
+  </select>
+</div>
+
+        <div class="col-md-2">
+          <label>Qty</label>
+          <input type="number" min="1" class="form-control"
+                 [(ngModel)]="item.quantity" (input)="onQuantityChange(i)">
+        </div>
+
+        <div class="col-md-2">
+          <label>Unit Price</label>
+          <input type="number" class="form-control" [(ngModel)]="item.unitPrice" readonly>
+        </div>
+
+        <div class="col-md-2">
+          <label>Cost</label>
+          <input type="number" class="form-control" [(ngModel)]="item.cost" readonly>
+        </div>
+
+        <div class="col-md-1 mt-4">
+          <button class="btn btn-sm btn-danger" (click)="removeItem(i)">🗑️</button>
+        </div>
+      </div>
+
+      <button class="btn btn-sm btn-success mt-2" (click)="addItem()">➕ Add Item</button>
+      <button class="btn btn-primary mt-2 ms-2" (click)="updateOrder()">💾 Save Order</button>
+    </div>
+
+    <h5 class="mt-3">Total: {{ calculateTotal() | currency }}</h5>
+  </div>
+</div>

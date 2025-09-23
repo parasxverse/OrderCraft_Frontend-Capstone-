@@ -1,0 +1,140 @@
+<!-- Top App Bar -->
+<header class="appbar">
+  <div class="brand">
+    <span class="dot"></span>
+    <span class="title">Order Craft Management</span>
+  </div>
+
+  <div class="appbar-actions">
+    <button class="icon-btn" aria-label="Notifications">
+      <i class="bi bi-bell"></i>
+    </button>
+
+    <div class="user-chip" title="{{ email }}" (click)="openProfile()">
+      <img *ngIf="profileImage" [src]="getSafeUrl(profileImage)" class="avatar" alt="profile" />
+      <i *ngIf="!profileImage" class="bi bi-person-circle"></i>
+      <span class="role">{{ role }}</span>
+    </div>
+
+    <app-profile-dialog
+      [visible]="profileVisible"
+      [user]="profileUser"
+      (close)="profileVisible=false"
+      (saved)="onProfileSaved(); profileVisible=false">
+    </app-profile-dialog>
+
+    <button class="btn btn-outline-light btn-sm logout" (click)="logout()">
+      <i class="bi bi-box-arrow-right"></i>
+      Logout
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <!-- scrollable area -->
+    <div class="sidebar-scroll">
+      <ul class="menu">
+        <li>
+          <a [routerLink]="['.']" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+            <i class="bi bi-grid-1x2"></i>
+            <span>Dashboard</span>
+          </a>
+        </li>
+
+        <!-- <li>
+          <a [routerLink]="['/procurement', 'list']" routerLinkActive="active">
+            <i class="bi bi-bag-check"></i>
+            <span>Orders</span>
+          </a>
+        </li>
+
+        <li>
+        <a [routerLink]="['/procurement', 'suppliers']" routerLinkActive="active">
+          <i class="bi bi-people"></i>
+          <span>Suppliers</span>
+        </a>
+      </li> -->
+
+
+        <li>
+          <a [routerLink]="['/procurement', 'create']" routerLinkActive="active">
+            <i class="bi bi-cart-plus"></i>
+            <span>Create Order</span>
+          </a>
+        </li>
+
+
+        <li>
+        <a [routerLink]="['/procurement', 'suppliers']" routerLinkActive="active">
+          <i class="bi bi-people"></i>
+          <span>Suppliers</span>
+        </a>
+      </li>
+
+        <li class="section">More actions</li>
+        <li *ngFor="let a of actions | slice:1">
+          <a [routerLink]="[a.route]" routerLinkActive="active">
+            <i [class]="a.icon"></i>
+            <span>{{ a.label }}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- pinned footer -->
+    <div class="nav-footer small text-muted">
+      Signed in as <span class="fw-semibold">{{ email }}</span>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="content">
+    <div class="page-header">
+      <h1>Order Management Dashboard</h1>
+      <p class="subtitle">Welcome to your order management system</p>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-icon bg-blue"><i class="bi bi-cart2"></i></div>
+        <div class="kpi-body">
+          <div class="kpi-value">{{ totalOrders }}</div>
+          <div class="kpi-label">Total Orders</div>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-icon bg-amber"><i class="bi bi-hourglass-split"></i></div>
+        <div class="kpi-body">
+          <div class="kpi-value">{{ totalOrders - shippedOrders }}</div>
+          <div class="kpi-label">Pending Orders</div>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-icon bg-green"><i class="bi bi-check2-circle"></i></div>
+        <div class="kpi-body">
+          <div class="kpi-value">{{ shippedOrders }}</div>
+          <div class="kpi-label">Completed Orders</div>
+        </div>
+      </div>
+
+      <!-- 👇 only change is `revenue` class on the tile -->
+      <div class="kpi revenue">
+        <div class="kpi-icon bg-violet"><i class="bi bi-currency-dollar"></i></div>
+        <div class="kpi-body">
+          <div class="kpi-value">
+            {{ currencySymbol(currency) }}{{ totalRevenue | number:'1.2-2' }}
+          </div>
+          <div class="kpi-label">Total Revenue</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="surface">
+      <router-outlet></router-outlet>
+    </section>
+  </main>
+</div>

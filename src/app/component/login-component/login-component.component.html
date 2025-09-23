@@ -1,0 +1,105 @@
+<!-- Full-screen container with background image -->
+<div
+  class="min-vh-100 d-flex align-items-center justify-content-center"
+  style="background: url('assets/images/left_image.png') center center / cover no-repeat;"
+>
+  <!-- Login Form Card -->
+  <div class="col-md-8 col-lg-5">
+    <div class="card shadow-lg rounded-4 border-0 p-4 bg-white bg-opacity-41">
+      <div class="text-center mb-4">
+        <h2 class="fw-bold text-primary">OrderCraft Management System</h2>
+        <p class="text-muted">Login to manage your orders</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="login()">
+        <!-- Email -->
+        <div class="mb-3">
+          <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            class="form-control"
+            placeholder="Enter your email"
+            [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched"
+            autocomplete="username"
+          />
+          <div *ngIf="form.get('email')?.invalid && form.get('email')?.touched" class="invalid-feedback">
+            Valid email is required
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="mb-3">
+          <label for="password" class="form-label">Password<span class="text-danger">*</span></label>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            class="form-control"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            [class.is-invalid]="form.get('password')?.invalid && form.get('password')?.touched"
+          />
+          <div *ngIf="form.get('password')?.invalid && form.get('password')?.touched" class="invalid-feedback">
+            Password is required
+          </div>
+        </div>
+
+        <!-- Local CAPTCHA -->
+        <div class="mb-3">
+          <label class="form-label">Verification <span class="text-danger">*</span></label>
+
+          <div class="d-flex align-items-center gap-3">
+            <img
+              [src]="captchaImage"
+              alt="CAPTCHA"
+              width="180"
+              height="60"
+              class="border rounded"
+              style="image-rendering: crisp-edges;"
+            />
+            <!-- <button type="button" class="btn btn-outline-secondary btn-sm" (click)="loadCaptcha()">
+              <i class="ri-refresh-line"></i>
+              Refresh
+            </button> -->
+
+            <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center p-2"
+            (click)="loadCaptcha()"
+            aria-label="Refresh CAPTCHA"
+            title="Refresh CAPTCHA"
+          >
+            <i class="ri-refresh-line fs-5"></i>
+          </button>
+
+
+          </div>
+
+          <input
+            class="form-control mt-2"
+            formControlName="captchaAnswer"
+            placeholder="Type the characters shown"
+          />
+          <!-- <small class="text-muted">Expires in about {{ captchaTtl }}s.</small> -->
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          {{ errorMessage }}
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="btn btn-primary w-100 mt-2" [disabled]="loading || form.invalid">
+          {{ loading ? 'Logging in...' : 'Login' }}
+        </button>
+      </form>
+
+      <!-- Forgot password link -->
+      <div class="text-center mt-3">
+        <a routerLink="/forgot-password" class="text-decoration-none text-primary small">Forgot Password?</a>
+      </div>
+    </div>
+  </div>
+</div>

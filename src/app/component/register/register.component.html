@@ -1,0 +1,71 @@
+<div class="container d-flex justify-content-center align-items-center mt-5">
+  <div class="card shadow-lg border-0 rounded-4 p-4" style="max-width: 650px; width: 100%;">
+    <div class="text-center mb-4">
+      <h3 class="fw-bold text-primary">📝 User Registration</h3>
+      <p class="text-muted">Fill the form to create a new account</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="register()">
+      <div class="row g-3">
+        <!-- Name -->
+        <div class="col-md-6">
+          <label class="form-label">First Name<span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="firstName" placeholder="John" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Last Name<span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="lastName" placeholder="Doe" />
+        </div>
+
+        <!-- Email -->
+        <div class="col-12">
+          <label class="form-label">Email<span class="text-danger">*</span></label>
+          <input type="email" class="form-control" formControlName="email" placeholder="john.doe@example.com" />
+        </div>
+
+        <!-- Role -->
+        <div class="col-12">
+          <label class="form-label">Role<span class="text-danger">*</span></label>
+          <select formControlName="roleName" class="form-select">
+            <option value="" disabled selected hidden>Select Role</option>
+            <option value="USER">User</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </div>
+
+        <!-- Address Fields -->
+        <div class="col-12">
+          <label class="form-label">Street<span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="street" placeholder="123 Main St" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">City<span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="city" placeholder="New York" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">State<span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="state" placeholder="NY" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Postal Code<span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="postalCode" placeholder="10001" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Country<span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="country" placeholder="USA" />
+        </div>
+
+        <!-- Submit Button -->
+        <div class="col-12 mt-3">
+          <button type="submit" class="btn btn-success w-100">
+            <i class="bi bi-check-circle-fill me-1"></i> Register
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div *ngIf="successMessage" class="alert alert-success mt-3">{{ successMessage }}</div>
+      <div *ngIf="errorMessage" class="alert alert-danger mt-3">{{ errorMessage }}</div>
+    </form>
+  </div>
+</div>

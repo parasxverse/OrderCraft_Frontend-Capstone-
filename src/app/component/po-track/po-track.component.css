@@ -1,0 +1,4 @@
+.timeline { list-style:none; padding-left:0; position:relative; }
+.timeline li { position:relative; padding-left:22px; margin:14px 0; }
+.timeline .dot { position:absolute; left:4px; top:6px; width:10px; height:10px; background:#0d6efd; border-radius:50%; }
+.timeline .content { background:#f8f9fa; border:1px solid #e9ecef; border-radius:10px; padding:10px 12px; }

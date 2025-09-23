@@ -1,0 +1,223 @@
+<form #orderForm="ngForm" (ngSubmit)="submitOrder()" novalidate class="container mt-4">
+  <h2 class="mb-4 text-primary">📝 Create Purchase Order</h2>
+
+  <!-- ✅ Order Type -->
+  <div class="mb-3">
+    <label class="form-label fw-bold">Order Type:<span class="text-danger">*</span></label>
+    <select class="form-select" [(ngModel)]="orderType" name="orderType" required>
+      <option value="CUSTOMER">Customer</option>
+      <option value="SUPPLIER">Supplier</option>
+    </select>
+  </div>
+
+  <!-- ✅ Customer Fields -->
+  <div *ngIf="orderType === 'CUSTOMER'" class="row mb-4 border rounded p-3 bg-light">
+    <h5 class="mb-3 fw-bold text-secondary">👤 Customer Details<span class="text-danger">*</span></h5>
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Name:<span class="text-danger">*</span></label>
+      <input class="form-control" [(ngModel)]="customerName" name="customerName" required placeholder="Customer Name"
+             #customerNameRef="ngModel" [ngClass]="{ 'is-invalid': customerNameRef.invalid && customerNameRef.touched }" />
+      <div *ngIf="customerNameRef.invalid && customerNameRef.touched" class="invalid-feedback">
+        Customer name is required.
+      </div>
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Email:<span class="text-danger">*</span></label>
+      <input class="form-control" [(ngModel)]="customerEmail" name="customerEmail" required type="email" placeholder="Customer Email"
+             (blur)="fetchCustomerByEmail()"
+             #customerEmailRef="ngModel" [ngClass]="{ 'is-invalid': customerEmailRef.invalid && customerEmailRef.touched }" />
+      <div *ngIf="customerEmailRef.invalid && customerEmailRef.touched" class="invalid-feedback">
+        Valid email is required.
+      </div>
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Mobile No:<span class="text-danger">*</span></label>
+      <input class="form-control" [(ngModel)]="customerMobile" name="customerMobile" required pattern="^[0-9]{10}$" placeholder="Customer Mobile"
+             #customerMobileRef="ngModel" [ngClass]="{ 'is-invalid': customerMobileRef.invalid && customerMobileRef.touched }" />
+      <div *ngIf="customerMobileRef.invalid && customerMobileRef.touched" class="invalid-feedback">
+        Enter a valid 10-digit mobile number.
+      </div>
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Address:<span class="text-danger">*</span></label>
+      <input class="form-control" [(ngModel)]="customerAddress" name="customerAddress" required placeholder="Customer Address"
+             #customerAddressRef="ngModel" [ngClass]="{ 'is-invalid': customerAddressRef.invalid && customerAddressRef.touched }" />
+      <div *ngIf="customerAddressRef.invalid && customerAddressRef.touched" class="invalid-feedback">
+        Address is required.
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Supplier Fields -->
+  <!-- <div *ngIf="orderType === 'SUPPLIER'" class="mb-4 border rounded p-3 bg-light">
+    <h5 class="fw-bold text-secondary">🏭 Supplier Details<span class="text-danger">*</span></h5>
+    <input type="number" class="form-control" [(ngModel)]="supplierId" name="supplierId" required min="1"
+           (change)="fetchSupplierName()" placeholder="Supplier ID" #supplierIdRef="ngModel"
+           [ngClass]="{ 'is-invalid': supplierIdRef.invalid && supplierIdRef.touched }" />
+    <div *ngIf="supplierIdRef.invalid && supplierIdRef.touched" class="invalid-feedback">
+      Valid Supplier ID is required.
+    </div>
+    <div *ngIf="supplierName" class="mt-2">
+      <strong>Supplier Name:</strong> {{ supplierName }}
+    </div>
+  </div> -->
+
+  <!-- ✅ Supplier Fields -->
+<div *ngIf="orderType === 'SUPPLIER'" class="mb-4 border rounded p-3 bg-light">
+  <h5 class="fw-bold text-secondary">🏭 Supplier Details<span class="text-danger">*</span></h5>
+  <select class="form-select" [(ngModel)]="supplierId" name="supplierId" required (change)="fetchSupplierName()"
+          #supplierIdRef="ngModel" [ngClass]="{ 'is-invalid': supplierIdRef.invalid && supplierIdRef.touched }">
+    <option value="">-- Select Supplier --</option>
+    <option *ngFor="let s of suppliers" [value]="s.supplierId">
+      {{ s.supplierId }} - {{ s.name }}
+    </option>
+  </select>
+  <div *ngIf="supplierIdRef.invalid && supplierIdRef.touched" class="invalid-feedback">
+    Supplier is required.
+  </div>
+  <div *ngIf="supplierName" class="mt-2">
+    <strong>Supplier Name:</strong> {{ supplierName }}
+  </div>
+</div>
+
+
+  <!-- ✅ Expected Delivery -->
+  <div class="mb-4">
+    <label class="form-label fw-bold">📅 Expected Delivery Date:<span class="text-danger">*</span></label>
+    <input type="date" class="form-control" [(ngModel)]="expectedDeliveryDate" name="expectedDeliveryDate" required
+           #dateRef="ngModel" [ngClass]="{ 'is-invalid': dateRef.invalid && dateRef.touched }" />
+    <div *ngIf="dateRef.invalid && dateRef.touched" class="invalid-feedback">
+      Delivery date is required.
+    </div>
+  </div>
+
+  <!-- ✅ Product Items -->
+  <div *ngIf="orderType === 'CUSTOMER'" class="mb-4">
+    <label class="form-label fw-bold">📦 Product Items:<span class="text-danger">*</span></label>
+    <div *ngFor="let item of items; let i = index" class="card mb-3 p-3 shadow rounded bg-light">
+      <div class="row">
+        <div class="col-md-4">
+          <label class="form-label">Product Name:<span class="text-danger">*</span></label>
+          <select class="form-select" [(ngModel)]="item.productName" name="productName{{i}}" required #productRef="ngModel"
+                  (change)="fetchProductDetails(i)" [ngClass]="{ 'is-invalid': productRef.invalid && productRef.touched }">
+            <option value="">-- Select Product --</option>
+            <option *ngFor="let name of productNames" [value]="name">{{ name }}</option>
+          </select>
+          <div *ngIf="productRef.invalid && productRef.touched" class="invalid-feedback">
+            Product is required.
+          </div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Quantity:<span class="text-danger">*</span></label>
+          <input type="number" class="form-control" [(ngModel)]="item.quantity" name="quantity{{i}}" required min="1"
+                 (input)="fetchProductDetails(i)" #qtyRef="ngModel" [ngClass]="{ 'is-invalid': qtyRef.invalid && qtyRef.touched }" />
+          <div *ngIf="qtyRef.invalid && qtyRef.touched" class="invalid-feedback">
+            Quantity must be at least 1.
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Unit Price:<span class="text-danger">*</span></label>
+          <input type="number" class="form-control" [value]="item.unitPrice || 0" readonly />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Cost:<span class="text-danger">*</span></label>
+          <input type="number" class="form-control" [value]="item.cost.toFixed(2)" readonly />
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
+          <button class="btn btn-danger w-100" (click)="removeItem(i)" *ngIf="items.length > 1">×</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-outline-secondary" type="button" (click)="addItem()">+ Add Product</button>
+  </div>
+
+  <!-- ✅ Raw Materials -->
+  <div *ngIf="orderType === 'SUPPLIER'" class="mb-4">
+    <label class="form-label fw-bold">⚙️ Raw Materials:</label>
+    <div *ngFor="let item of rawMaterials; let i = index" class="card mb-3 p-3 shadow rounded bg-light">
+      <div class="row">
+        <div class="col-md-4">
+          <label class="form-label">Raw Material Name:</label>
+          <select class="form-select" [(ngModel)]="item.rawMaterialName" name="rawMaterialName{{i}}" required #rmRef="ngModel"
+                  (change)="fetchRawMaterialDetails(i)" [ngClass]="{ 'is-invalid': rmRef.invalid && rmRef.touched }">
+            <option value="">-- Select Raw Material --</option>
+            <option *ngFor="let name of rawMaterialNames" [value]="name">{{ name }}</option>
+          </select>
+          <div *ngIf="rmRef.invalid && rmRef.touched" class="invalid-feedback">
+            Raw material is required.
+          </div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Quantity:</label>
+          <input type="number" class="form-control" [(ngModel)]="item.quantity" name="rmQty{{i}}" required min="1"
+                 (input)="fetchRawMaterialDetails(i)" #rmQtyRef="ngModel" [ngClass]="{ 'is-invalid': rmQtyRef.invalid && rmQtyRef.touched }" />
+          <div *ngIf="rmQtyRef.invalid && rmQtyRef.touched" class="invalid-feedback">
+            Quantity must be at least 1.
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Unit Price:</label>
+          <input type="number" class="form-control" [value]="item.unitPrice || 0" readonly />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Cost:</label>
+          <input type="number" class="form-control" [value]="item.cost.toFixed(2)" readonly />
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
+          <button class="btn btn-danger w-100" (click)="removeRawMaterial(i)" *ngIf="rawMaterials.length > 1">×</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-outline-secondary" type="button" (click)="addRawMaterial()">+ Add Raw Material</button>
+  </div>
+
+  <!-- ✅ Submit Button -->
+  <div class="mb-4">
+    <button class="btn btn-success" type="submit" [disabled]="orderForm.invalid">✅ Submit Order</button>
+  </div>
+
+  <!-- ✅ Order Response -->
+  <div *ngIf="orderResponse" class="alert alert-success mt-4">
+    <h5>✅ Order Created Successfully!</h5>
+    <p><strong>Order ID:</strong> {{ orderResponse.poId }}</p>
+    <p><strong>Status:</strong> {{ orderResponse.status }}</p>
+    <p><strong>Payment Status:</strong> {{ orderResponse.paymentStatus || 'PENDING' }}</p>
+    <p><strong>Order Date:</strong> {{ orderResponse.orderDate }}</p>
+    <p><strong>Expected Delivery:</strong> {{ orderResponse.expectedDeliveryDate }}</p>
+    <p *ngIf="orderResponse.customerName"><strong>Customer:</strong> {{ orderResponse.customerName }}</p>
+    <p *ngIf="orderResponse.supplierId != null"><strong>Supplier ID:</strong> {{ orderResponse.supplierId }}</p>
+
+    <h6 class="fw-bold">Ordered Items:</h6>
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>{{ orderType === 'CUSTOMER' ? 'Product' : 'Raw Material' }}</th>
+          <th>Quantity</th>
+          <th>Unit Price</th>
+          <th>Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of orderResponse.items">
+          <td>{{ item.productName || item.rawMaterialName }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ item.unitPrice?.toFixed(2) || 'N/A' }}</td>
+          <td>{{ item.cost.toFixed(2) }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="fw-bold fs-5"><strong>Total Cost:</strong> ₹{{ orderResponse.totalCost?.toFixed(2) }}</p>
+
+    <button class="btn btn-outline-primary mt-3" (click)="downloadInvoice(orderResponse.poId)">
+      📄 Download Invoice (PDF)
+    </button>
+
+    <button *ngIf="orderType === 'SUPPLIER' && orderResponse.paymentStatus === 'PENDING'"
+            class="btn btn-primary mt-3 ms-2"
+            [routerLink]="['/payment-gateway']"
+            [queryParams]="{ orderId: orderResponse.poId, amount: orderResponse.totalCost }">
+      💳 Pay Now
+    </button>
+  </div>
+</form>

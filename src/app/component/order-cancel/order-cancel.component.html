@@ -1,0 +1,104 @@
+<div class="container mt-3">
+  <h2>Cancel Orders</h2>
+
+  <!-- 🔍 Search (hidden when viewing details) -->
+  <input *ngIf="!selectedOrder" type="text" class="form-control mb-3"
+         placeholder="Search by PO ID or Customer Name"
+         [(ngModel)]="searchValue" (input)="onSearchChange(searchValue)">
+
+  <!-- 📜 Orders Table -->
+  <div *ngIf="!selectedOrder">
+    <table class="table table-bordered table-hover">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Customer / Supplier</th>
+          <th>Order Type</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let order of orders">
+          <td>{{ order.id }}</td>
+          <td>{{ order.customerName || order.supplierId }}</td>
+          <td>{{ order.orderType }}</td>
+          <td>
+            <span [ngClass]="{'text-danger': order.status==='CANCELLED', 'text-success': order.status!=='CANCELLED'}">
+              {{ order.status }}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-sm btn-warning"
+                    [disabled]="order.status === 'CANCELLED'"
+                    (click)="viewOrder(order)">
+              View Details
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="orders.length === 0">
+          <td colspan="5" class="text-center text-muted">No orders found</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ✅ Pagination -->
+    <!-- ✅ Pagination -->
+<div class="d-flex justify-content-center align-items-center mt-2" *ngIf="showPagination">
+  <button class="btn btn-outline-primary btn-sm me-2"
+          (click)="changePage(currentPage - 1)" [disabled]="currentPage === 1">
+    ◀ Prev
+  </button>
+
+  <ng-container *ngFor="let page of paginationRange">
+    <button *ngIf="page !== '...'"
+            class="btn btn-sm me-1"
+            [ngClass]="{'btn-primary': currentPage === page, 'btn-outline-primary': currentPage !== page}"
+            (click)="changePage(page)">
+      {{ page }}
+    </button>
+
+    <span *ngIf="page === '...'" class="text-muted me-1">...</span>
+  </ng-container>
+
+  <button class="btn btn-outline-primary btn-sm ms-2"
+          (click)="changePage(currentPage + 1)" [disabled]="currentPage === totalPages">
+    Next ▶
+  </button>
+</div>
+
+  </div>
+
+  <!-- 📄 Selected Order Details -->
+  <div *ngIf="selectedOrder" class="card mt-4 p-3">
+    <h4>Order #{{ selectedOrder.id }}</h4>
+    <p><strong>Status:</strong> {{ selectedOrder.status }}</p>
+    <p><strong>Order Type:</strong> {{ selectedOrder.orderType }}</p>
+    <p><strong>Customer:</strong> {{ selectedOrder.customerName || 'N/A' }}</p>
+    <p><strong>Supplier:</strong> {{ selectedOrder.supplierId || 'N/A' }}</p>
+
+    <!-- Items -->
+    <div *ngFor="let item of selectedOrder.items; let i = index" class="row mb-2">
+      <div class="col-md-4">
+        <strong>Product:</strong> {{ item.productName || '-' }}
+        <strong>Raw Material:</strong> {{ item.rawMaterialName || '-' }}
+      </div>
+      <div class="col-md-2">Qty: {{ item.quantity }}</div>
+      <div class="col-md-2">Unit Price: {{ item.unitPrice }}</div>
+      <div class="col-md-2">Cost: {{ item.cost }}</div>
+    </div>
+
+    <!-- Total -->
+    <h5 class="mt-3">Total: {{ calculateTotal() | currency }}</h5>
+
+    <!-- Buttons -->
+    <button class="btn btn-danger mt-3"
+            (click)="confirmCancel()"
+            [disabled]="selectedOrder.status === 'CANCELLED'">
+      Cancel Order
+    </button>
+    <button class="btn btn-secondary mt-3 ms-2" (click)="selectedOrder = null">
+      Back to List
+    </button>
+  </div>
+</div>

@@ -1,0 +1,68 @@
+<!-- <div class="container mt-4">
+  <h3>Download Reports</h3>
+
+  <button class="btn btn-outline-danger me-3" (click)="downloadReport('pdf')">
+    📄 Download PDF
+  </button>
+  <button class="btn btn-outline-success" (click)="downloadReport('excel')">
+    📊 Download Excel
+  </button>
+</div> -->
+
+
+<div class="container mt-4">
+  <h3 class="mb-3">Download Reports</h3>
+
+  <!-- 🔎 Search and Filters -->
+  <div class="row g-2 align-items-end mb-3">
+    <div class="col-md-4">
+      <label class="form-label small">Search by ID or Name</label>
+      <input type="text"
+             class="form-control"
+             [(ngModel)]="orderSearch"
+             placeholder="e.g., #1023 or Acme Co." />
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label small">From</label>
+      <input type="date" class="form-control" [(ngModel)]="orderStartDate" />
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label small">To</label>
+      <input type="date" class="form-control" [(ngModel)]="orderEndDate" />
+    </div>
+
+    <div class="col-md-2 d-flex gap-2">
+      <!-- <button class="btn btn-primary flex-grow-1" (click)="downloadReport('pdf')">
+        📄 PDF
+      </button>
+      <button class="btn btn-success flex-grow-1" (click)="downloadReport('excel')">
+        📊 Excel
+      </button> -->
+    <button class="btn btn-outline-secondary" (click)="clearFilters()">
+          ❌ Clear
+        </button>
+
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+
+    <button class="btn btn-outline-danger me-3" (click)="downloadReport('pdf')">
+    📄 Download PDF
+  </button>
+  <button class="btn btn-outline-success" (click)="downloadReport('excel')">
+    📊 Download Excel
+  </button>
+    <!-- <button class="btn btn-outline-primary" (click)="downloadReport('pdf')">
+      ⬇ Download PDF (with filters)
+    </button>
+    <button class="btn btn-outline-success" (click)="downloadReport('excel')">
+      ⬇ Download Excel (with filters)
+    </button> -->
+    <!-- <button class="btn btn-outline-secondary" (click)="clearFilters()">
+      ❌ Clear
+    </button> -->
+  </div>
+</div>

@@ -1,0 +1,1188 @@
+<header class="appbar appbar--brand">
+  <div class="brand">
+    <span class="dot"></span>
+    <span class="title">Order Craft Management</span>
+  </div>
+
+  <div class="appbar-actions">
+    <!-- 🔔 Notifications bell -->
+    <button
+  class="capsule icon position-relative"
+  type="button"
+  [attr.aria-label]="unreadCount ? (unreadCount + ' unread notifications') : 'Notifications'"
+  (click)="toggleAlertsDropdown()">
+  <i class="bi bi-bell"></i>
+  <span *ngIf="unreadCount"
+        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+    {{ unreadCount > 99 ? '99+' : unreadCount }}
+  </span>
+</button>
+
+    <!-- 🔔 Dropdown panel for notifications -->
+    <div class="alerts-dropdown" *ngIf="alertsDropdownVisible">
+      <div class="dropdown-header">
+        <strong>Notifications</strong>
+        <button type="button" class="btn-close" (click)="alertsDropdownVisible=false"></button>
+      </div>
+
+      <div *ngIf="!notifications.length" class="p-3 text-muted small">No notifications yet 👍</div>
+
+      <ul class="list-group list-group-flush" *ngIf="notifications.length">
+        <li class="list-group-item small" *ngFor="let n of notifications; trackBy: trackById">
+          <div class="d-flex justify-content-between">
+            <span>{{ n.text }}</span>
+            <span class="text-muted ms-2">{{ n.time | date:'shortTime' }}</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <button class="capsule user" type="button" [title]="email" (click)="openProfile()">
+      <img *ngIf="profileImage" [src]="getSafeUrl(profileImage)" class="avatar" (error)="profileImage=null" />
+      <i *ngIf="!profileImage" class="bi bi-person-circle"></i>
+      <span class="role">{{ role }}</span>
+    </button>
+
+    <button class="capsule ghost" (click)="logout()">
+      <i class="bi bi-box-arrow-right me-1"></i> Logout
+    </button>
+  </div>
+</header>
+
+<div class="ws-down-banner" *ngIf="liveUpdates?.pollingActive">
+  <i class="bi bi-plug-exclamation me-1"></i>
+  Live updates temporarily unavailable — falling back to 30s polling.
+  <a routerLink="/inventory/alerts" class="ms-2">View alerts</a>
+</div>
+
+<div class="layout layout--with-rail">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <span class="emoji">🧭</span>
+      <span class="title">Dashboard</span>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" (click)="refreshAll()">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+        <span>Dashboard</span>
+      </button>
+
+      <a class="nav-btn" routerLink="/inventory/alerts">
+        <i class="bi bi-bell"></i>
+        <span>Low-Stock Alerts</span>
+      </a>
+
+      <!-- 🔽 Inventory Update Dropdown -->
+<!-- Inventory Update Dropdown styled as nav-btn -->
+<div class="dropdown w-100">
+  <button
+    class="nav-btn dropdown-toggle w-100 text-start"
+    type="button"
+    (click)="toggleInventoryDropdown()">
+    <i class="bi bi-plus-square"></i>
+    <span>Inventory Update</span>
+  </button>
+  <!-- Dropdown menu that will be conditionally shown -->
+  <ul class="dropdown-menu w-100" *ngIf="dropdownVisible">
+    <li>
+      <a class="dropdown-item" (click)="openAddProduct()">
+        <i class="bi bi-plus-lg me-2"></i> Add Product
+      </a>
+    </li>
+    <li>
+      <a class="dropdown-item" (click)="openAddRawMaterial()">
+        <i class="bi bi-tree me-2"></i> Add Raw Material
+      </a>
+    </li>
+  </ul>
+</div>
+
+
+
+      <button class="nav-btn" (click)="openManualRequest()">
+        <i class="bi bi-clipboard-plus"></i>
+        <span>Create Production Request</span>
+      </button>
+
+
+      <button class="nav-btn" type="button" (click)="goToShipments()">
+        <i class="bi bi-truck"></i>
+        <span>Shipments</span>
+      </button>
+
+      <button class="nav-btn" type="button" (click)="toggleReturns()">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        <span>Return Orders</span>
+      </button>
+
+      <div class="nav-section">More Actions</div>
+
+      <div class="side-note">
+        <div class="small text-muted">Auto-schedule min batch</div>
+        <input type="number" min="1" [(ngModel)]="minBatch" class="form-control form-control-sm" />
+      </div>
+
+      <div class="nav-footer small text-muted">
+        Signed in as <span class="fw-semibold">{{ email }}</span>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <div class="page-hero">
+      <h2 class="hero-title">Order Management Dashboard</h2>
+      <div class="small text-muted">Welcome to your order management system</div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-icon"><i class="bi bi-cart"></i></div>
+          <div class="kpi-body">
+            <div class="value">{{ orders.length }}</div>
+            <div class="label">Total Orders</div>
+          </div>
+        </div>
+
+        <div class="kpi warn">
+          <div class="kpi-icon"><i class="bi bi-hourglass-bottom"></i></div>
+          <div class="kpi-body">
+            <div class="value">{{ awaitingProdCount() + (orders.length - allocatedCount() - awaitingProdCount()) }}</div>
+            <div class="label">Pending Orders</div>
+          </div>
+        </div>
+
+        <div class="kpi ok">
+          <div class="kpi-icon"><i class="bi bi-check2-circle"></i></div>
+          <div class="kpi-body">
+            <div class="value">{{ shippedCount() }}</div>
+            <div class="label">Completed Orders</div>
+          </div>
+        </div>
+
+        <div class="kpi accent">
+  <div class="kpi-icon"><i class="bi bi-currency-dollar"></i></div>
+  <div class="kpi-body">
+    <div class="value">{{ totalRevenueInr | currency:'INR':'symbol' }}</div>
+    <div class="label">Total Revenue</div>
+  </div>
+</div>
+
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="alert alert-info my-3">Loading…</div>
+    <div *ngIf="msg" class="alert alert-success my-3">{{ msg }}</div>
+    <div *ngIf="err" class="alert alert-danger my-3">{{ err }}</div>
+
+    <div class="card mb-3 card-elev">
+      <div class="card-header">
+        <strong>Inventory Reports</strong>
+      </div>
+      <div class="card-body">
+        <div class="report-actions">
+          <button class="pill-btn" (click)="downloadMovements('csv')" style="background-color:hwb(0 91% 9% / 0.975)">
+            <i class="bi bi-filetype-csv me-1"></i> Export Movements (CSV)
+          </button>
+          <button class="pill-btn" (click)="downloadMovements('pdf')" style="background-color:#fc616e">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Export Movements (PDF)
+          </button>
+          <button class="pill-btn" (click)="downloadMovements('xlsx')" style="background-color:#4d9856">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export Movements (Excel)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-2">
+      <!-- LEFT: ORDERS -->
+      <div class="col-12 col-xxl-7">
+        <div class="card card-elev card--orders">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <strong>Orders (Paid • Customer)</strong>
+    <span class="text-muted small">{{ filteredOrders.length }} records</span>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <input type="text" class="form-control form-control-sm" style="width:200px"
+             [(ngModel)]="orderSearch" placeholder="Search orders…" />
+      <input type="date" class="form-control form-control-sm" [(ngModel)]="orderStartDate" />
+      <input type="date" class="form-control form-control-sm" [(ngModel)]="orderEndDate" />
+      <button class="btn btn-sm btn-outline-secondary" (click)="clearOrderFilters()">Clear</button>
+      <!-- <span class="text-muted small">{{ filteredOrders.length }} records</span> -->
+    </div>
+  </div>
+  <div class="card-body p-0 orders-card">
+    <div *ngIf="!filteredOrders.length" class="p-3 text-muted">No paid CUSTOMER orders found.</div>
+
+    <div class="table-scroll" *ngIf="filteredOrders.length">
+      <table class="table table-hover align-middle mb-0 table-modern">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Status</th>
+            <th>Payment</th>
+            <th>Type</th>
+            <th>Items</th>
+            <th>Expected</th>
+            <th class="text-end"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of filteredOrders; trackBy: trackById">
+            <td>#{{ o.poId }}</td>
+            <td><span [ngClass]="statusChip(o.status)">{{ o.status }}</span></td>
+            <td>{{ o.paymentStatus }}</td>
+            <td>{{ o.orderType }}</td>
+            <td>
+              <div class="small text-wrap" *ngFor="let it of o.items">
+                {{ itemNameFromRow(it) }} ×{{ itemQtyFromRow(it) }}
+              </div>
+            </td>
+            <td>{{ o.expectedDeliveryDate | date:'mediumDate' }}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-primary" (click)="openShipModal(o)">Ship</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+        <!-- Shipments card (unchanged) -->
+        <div class="card mt-3 card-elev" id="shipments-card" *ngIf="showShipmentsSection">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Shipments</strong>
+            <span class="text-muted small">{{ shipments.length }} records</span>
+          </div>
+          <div class="card-body p-0">
+            <div *ngIf="!shipments.length" class="p-3 text-muted">No shipments yet.</div>
+
+            <div class="table-scroll" style="max-height: 320px; overflow: auto;" *ngIf="shipments.length">
+              <table class="table table-hover align-middle mb-0 table-modern">
+                <thead>
+                  <tr>
+                    <th style="width:90px">Order</th>
+                    <th style="width:130px">Shipped At</th>
+                    <th>Items</th>
+                    <th class="text-end" style="width:120px">Total Qty</th>
+                    <th class="text-end" style="width:220px">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let s of shipments; trackBy: trackById">
+                    <td>#{{ s.poId }}</td>
+                    <td>{{ s.shippedAt | date:'short' }}</td>
+                    <td>
+                      <div class="small text-wrap" *ngFor="let it of s.items">
+                        {{ it.name }} ×{{ it.qty }}
+                      </div>
+                    </td>
+                    <td class="text-end">{{ totalQty(s) }}</td>
+                    <!-- <td class="text-end">
+                      <button class="btn btn-sm btn-outline-primary" (click)="openReturnModalFromShipment(s)">
+                        Return
+                      </button>
+                    </td> -->
+                    <td class="text-end"><span class="chip chip-info">{{ s.status }}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Return Orders list (unchanged) -->
+       <div class="card mt-3 card-elev" *ngIf="returnsVisible">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <strong>Return Orders</strong>
+            <span class="text-muted small">{{ filteredReturns.length }} records</span>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <input type="text" class="form-control form-control-sm" style="width:200px"
+                     [(ngModel)]="returnSearch" placeholder="Search returns…" />
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="returnStartDate" />
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="returnEndDate" />
+              <button class="btn btn-sm btn-outline-secondary" (click)="clearReturnFilters()">Clear</button>
+              <!-- <span class="text-muted small">{{ filteredReturns.length }} records</span> -->
+              <!-- <button class="btn btn-sm btn-outline-secondary" (click)="fetchReturns()" [disabled]="returnsLoading">
+                Refresh
+              </button> -->
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div *ngIf="returnsLoading" class="p-3 text-muted">Loading…</div>
+            <div *ngIf="!returnsLoading && !filteredReturns.length" class="p-3 text-muted">No return orders yet.</div>
+            <div class="table-scroll" style="max-height: 320px; overflow:auto"
+                 *ngIf="!returnsLoading && filteredReturns.length">
+              <table class="table table-hover align-middle mb-0 table-modern">
+                <thead>
+                  <tr>
+                    <th style="width:90px">RO #</th>
+                    <th style="width:100px">PO #</th>
+                    <th style="width:160px">Date</th>
+                    <th style="width:140px">Status</th>
+                    <th>Reason</th>
+                    <th style="width:120px" class="text-end">Items</th>
+                    <th style="width:160px" class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let r of filteredReturns; trackBy: trackById">
+                    <td>#{{ r.roId }}</td>
+                    <td><span *ngIf="r.purchaseOrder as po">#{{ po?.poId || po?.id }}</span></td>
+                    <td>{{ r.roReturnDate ? (r.roReturnDate | date:'short') : '—' }}</td>
+                    <td>
+                      <span class="badge"
+                            [class.bg-secondary]="(r.roStatus||'').toUpperCase()==='REQUESTED'"
+                            [class.bg-info]="(r.roStatus||'').toUpperCase()==='APPROVED'"
+                            [class.bg-success]="(r.roStatus||'').toUpperCase()==='RECEIVED'">
+                        {{ r.roStatus || '—' }}
+                      </span>
+                    </td>
+                    <td>{{ r.roReturnReason || '—' }}</td>
+                    <td class="text-end">{{ r.items?.length || 0 }}</td>
+                    <td class="text-end">
+                      <button class="btn btn-sm btn-outline-primary"
+                              (click)="openProcessReturn(r)"
+                              [disabled]="(r.roStatus||'').toUpperCase()==='RECEIVED'">
+                        Process
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+        <!-- /Return Orders list -->
+      <!-- </div> -->
+
+      <!-- RIGHT: LOW STOCK -->
+      <div class="col-12 col-xxl-5">
+       <div class="card mb-3 card-elev card--lowstock">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <strong>Low Stock</strong>
+    <span class="text-muted small">{{ filteredLowStock.length }} products</span>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <input type="text" class="form-control form-control-sm" style="width:200px"
+             [(ngModel)]="lowStockSearch" placeholder="Search low stock…" />
+      <!-- <button class="btn btn-sm btn-outline-secondary" (click)="clearLowStockFilters()">Clear</button> -->
+      <!-- <span class="text-muted small">{{ filteredLowStock.length }} products</span> -->
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    <div *ngIf="!filteredLowStock.length" class="p-3 text-muted">All good 👍</div>
+    <div class="table-scroll" *ngIf="filteredLowStock.length">
+              <table class="table align-middle mb-0 lowstock-table table-modern">
+                <thead>
+                  <tr>
+                    <th class="col-product">Product</th>
+                    <th class="col-avail text-center">Avail.</th>
+                    <th class="col-meter">Level</th>
+                    <th class="col-threshold text-center">Thresh.</th>
+                    <th class="col-actions text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let p of lowStock; trackBy: trackById">
+                    <td class="fw-semibold">{{ p.name }}</td>
+                    <td class="text-center"
+                        [class.text-danger]="available(p) <= (p.threshold ?? -1)"
+                        [class.fw-semibold]="available(p) <= (p.threshold ?? -1)">
+                      {{ available(p) }}
+                    </td>
+                    <td>
+                      <div class="meter" [attr.aria-valuenow]="meterPctLow(p)" aria-valuemin="0" aria-valuemax="100">
+                        <div [style.width.%]="meterPctLow(p)"></div>
+                      </div>
+                    </td>
+                    <td class="text-center">
+                      <input type="number"
+                             class="form-control form-control-sm text-center"
+                             [(ngModel)]="p.threshold" min="0" placeholder="0" />
+                    </td>
+                    <td class="text-end">
+                                      <button class="btn btn-xs btn-outline-secondary me-2"
+                        [disabled]="p.threshold==null || p.threshold<0"
+                        (click)="updateThreshold(p)">
+                  Save
+                </button>
+                <button class="btn btn-xs btn-outline-primary" (click)="autoSchedule(p)">
+                  Auto-schedule
+                </button>
+
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- All Products (unchanged structure) -->
+        <div class="card mb-3 card-elev">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>All Products</strong>
+             <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="lowOnlySwitch"
+                       [(ngModel)]="prodLowOnly" (change)="loadAllProducts(true)" />
+                <label class="form-check-label small" for="lowOnlySwitch">Low only</label>
+              </div>
+
+              <ng-container *ngIf="productPage as pg">
+                <span class="text-muted small">
+                  {{ filteredProducts.length }} items
+                  (Page {{ pg.number + 1 }} / {{ pg.totalPages || 1 }})
+                </span>
+              </ng-container>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <input type="text" class="form-control form-control-sm" style="width:200px"
+                     [(ngModel)]="productSearch" placeholder="Search name or ID…" />
+
+              <select class="form-select form-select-sm" style="width:200px"
+                      [(ngModel)]="prodCategoryId" (ngModelChange)="loadAllProducts(true)">
+                <option [ngValue]="undefined">All categories</option>
+
+                <option [ngValue]="null">— Unassigned —</option>
+                <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+              </select>
+
+              <!-- <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="lowOnlySwitch"
+                       [(ngModel)]="prodLowOnly" (change)="loadAllProducts(true)" />
+                <label class="form-check-label small" for="lowOnlySwitch">Low only</label>
+              </div>
+
+              <ng-container *ngIf="productPage as pg">
+                <span class="text-muted small">
+                  {{ filteredProducts.length }} items
+                  (Page {{ pg.number + 1 }} / {{ pg.totalPages || 1 }})
+                </span>
+              </ng-container> -->
+            </div>
+          </div>
+
+          <div class="card-body p-0">
+            <!-- Bulk assign toolbar -->
+            <div class="d-flex flex-wrap gap-2 align-items-center px-2 py-2 border-bottom">
+              <div class="d-flex align-items-center gap-2">
+                <input type="checkbox"
+                       (change)="toggleSelectAllOnPage($any($event.target).checked)"
+                       [disabled]="!filteredProducts.length" />
+                <label class="small mb-0">Select all on page</label>
+              </div>
+
+              <div class="vr mx-1" *ngIf="filteredProducts.length"></div>
+
+              <div class="d-flex align-items-center gap-2">
+                <span class="small text-muted">{{ selectedOnPageCount() }} selected</span>
+
+                <select class="form-select form-select-sm" style="width:220px"
+                        [(ngModel)]="bulkCategoryId">
+                  <option [ngValue]="null">— Choose category —</option>
+                  <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+                </select>
+
+                <button class="btn btn-sm btn-primary"
+                        (click)="openBulkAssignConfirm()"
+                        [disabled]="bulkBusy || !selectedOnPageCount() || !bulkCategoryId">
+                  Assign to category
+                </button>
+              </div>
+            </div>
+            <!-- /Bulk assign toolbar -->
+
+            <div *ngIf="productsLoading" class="p-3 text-muted">Loading products…</div>
+            <div *ngIf="!productsLoading && !filteredProducts.length" class="p-3 text-muted">No products found.</div>
+
+            <div class="table-scroll" style="max-height: 320px; overflow: auto;" *ngIf="filteredProducts.length">
+              <table class="table align-middle mb-0 table-modern">
+                <thead>
+                  <tr>
+                    <th style="width:38px" class="text-center">Sel.</th>
+                    <th style="width:80px">ID</th>
+                    <th>Name</th>
+                    <th class="text-end" style="width:120px">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let p of filteredProducts; trackBy: trackById"
+                      (click)="selectProduct(p)"
+                      [class.table-active]="productDetail?.id===p.id"
+                      style="cursor:pointer">
+
+                    <td class="text-center">
+                      <input type="checkbox"
+                             [checked]="isProdSelected(p.id)"
+                             (click)="$event.stopPropagation()"
+                             (change)="toggleProdSelection(p.id, $any($event.target).checked)" />
+                    </td>
+
+                    <td>#{{ p.id }}</td>
+                    <td>{{ p.name }}</td>
+                    <td class="text-end">
+                      <button class="btn btn-sm btn-outline-primary"
+                              (click)="selectProduct(p); $event.stopPropagation();">
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ng-container *ngIf="productPage as pg">
+              <div class="d-flex justify-content-between align-items-center p-2 border-top"
+                   *ngIf="pg.totalPages > 1">
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline-secondary" (click)="goPage(0)" [disabled]="pg.first">« First</button>
+                  <button class="btn btn-sm btn-outline-secondary" (click)="goPage(pg.number - 1)" [disabled]="pg.first">‹ Prev</button>
+                </div>
+
+                <div class="small text-muted">
+                  Page {{ pg.number + 1 }} of {{ pg.totalPages || 1 }}
+                </div>
+
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline-secondary" (click)="goPage(pg.number + 1)" [disabled]="pg.last">Next ›</button>
+                  <button class="btn btn-sm btn-outline-secondary" (click)="goPage(pg.totalPages - 1)" [disabled]="pg.last">Last »</button>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <div class="card card-elev" *ngIf="productDetail">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Product Detail</strong>
+            <button class="btn btn-sm btn-outline-secondary" (click)="clearProductDetail()">Close</button>
+          </div>
+
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-semibold">{{ productDetail.name }}</div>
+                <div class="text-muted small">ID: {{ productDetail.id }}</div>
+              </div>
+              <div class="text-end">
+                <div>On-hand: <b>{{ productDetail.onHand }}</b></div>
+                <div>Reserved: <b>{{ productDetail.reserved }}</b></div>
+                <div>Available:
+                  <b [class.text-danger]="productDetail.available <= (productDetail.reorderPoint ?? -1)">
+                    {{ productDetail.available }}
+                  </b>
+                </div>
+                <div>
+                  Threshold:
+                  <input type="number" class="form-control form-control-sm d-inline-block text-end"
+                         style="width:110px"
+                         [(ngModel)]="productDetail.reorderPoint" min="0" />
+                </div>
+              </div>
+            </div>
+
+            <div class="meter mt-3" aria-label="availability meter">
+              <div [style.width.%]="meterPctDetail()"></div>
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+              <button class="btn btn-sm btn-outline-secondary" (click)="saveDetailThreshold()">Save Threshold</button>
+              <button class="btn btn-sm btn-outline-primary" (click)="autoScheduleFromDetail()">Auto-schedule</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Open Scheduling Modal -->
+<!-- Manual Production Request Modal -->
+<div class="modal-backdrop fade show" *ngIf="manualReqVisible"></div>
+<div class="modal fade show d-block" *ngIf="manualReqVisible" role="dialog" aria-modal="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold">Manual Production Request</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="cancelManualRequest()"></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Search + Product selection -->
+        <!-- Product selection with search + dropdown in one -->
+<div class="mb-3">
+  <label for="manualProduct" class="form-label fw-semibold">Select Product *</label>
+  <ng-select
+  [items]="products"
+  bindLabel="name"
+  bindValue="id"
+  placeholder="🔍 Search and select product"
+  [(ngModel)]="manualReq.productId"
+  (change)="loadManualProductDetail(manualReq.productId)"
+  [searchable]="true"
+  [clearable]="true"
+>
+  <!-- Custom list item -->
+  <ng-template ng-option-tmp let-item="item">
+    <div class="d-flex justify-content-between align-items-center">
+      <span>{{ item.name }}</span>
+      <small class="text-muted">#{{ item.id }}</small>
+    </div>
+  </ng-template>
+
+  <!-- Footer with slider -->
+</ng-select>
+
+
+
+
+
+        </div>
+
+        <!-- Product details -->
+        <div *ngIf="manualReqProductDetail" class="card border-0 shadow-sm mb-3">
+          <div class="card-body bg-light">
+            <h6 class="fw-bold text-primary">{{ manualReqProductDetail.name }}</h6>
+            <div class="row">
+              <div class="col-md-6">
+                <p class="mb-1"><span class="fw-semibold">On Hand:</span> {{ manualReqProductDetail.onHand }}</p>
+                <p class="mb-1"><span class="fw-semibold">Reserved:</span> {{ manualReqProductDetail.reserved }}</p>
+              </div>
+              <div class="col-md-6">
+                <p class="mb-1"><span class="fw-semibold">Available:</span> {{ manualReqProductDetail.available }}</p>
+                <p class="mb-1"><span class="fw-semibold">Threshold:</span> {{ manualReqProductDetail.reorderPoint }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quantity -->
+        <div class="mb-3">
+          <label for="manualQty" class="form-label fw-semibold">Quantity *</label>
+          <input
+            id="manualQty"
+            type="number"
+            class="form-control"
+            [(ngModel)]="manualReq.quantity"
+            min="1"
+          />
+        </div>
+
+        <!-- Expected Date -->
+        <div class="mb-3">
+          <label for="manualDate" class="form-label fw-semibold">Expected Needed By</label>
+          <input
+            id="manualDate"
+            type="date"
+            class="form-control"
+            [(ngModel)]="manualReq.neededBy"
+          />
+        </div>
+
+        <!-- Optional Reason -->
+        <div class="mb-3">
+  <label for="manualReason" class="form-label fw-semibold">Reason</label>
+  <ng-select
+    [items]="['MANUAL', 'URGENT', 'FORECAST', 'CUSTOMER_ORDER']"
+    [(ngModel)]="manualReq.reason"
+    placeholder="Select reason"
+    [clearable]="true"
+  >
+  </ng-select>
+</div>
+
+
+        <!-- Error / Success -->
+        <div *ngIf="manualReqErr" class="alert alert-danger">{{ manualReqErr }}</div>
+        <div *ngIf="manualReqMsg" class="alert alert-success">{{ manualReqMsg }}</div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelManualRequest()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-primary px-4"
+          [disabled]="manualReqSubmitting || !manualReq.productId || !manualReq.quantity"
+          (click)="submitManualRequest()"
+        >
+          {{ manualReqSubmitting ? 'Submitting…' : 'Submit Request' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+  <!-- </main>
+</div> -->
+
+
+<!-- Ship Order Modal -->
+<div class="modal-backdrop fade show" *ngIf="shipModalVisible"></div>
+<div class="modal fade show d-block" *ngIf="shipModalVisible" role="dialog" aria-modal="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          Order #{{ orderForAction?.poId }} — {{ orderDetail?.status || orderForAction?.status }}
+        </h5>
+        <button type="button" class="btn-close" (click)="shipModalVisible=false"></button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="shipLoading" class="alert alert-info">Loading…</div>
+
+        <div *ngIf="orderDetail">
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th class="text-end">Required</th>
+                  <th class="text-end">Allocated</th>
+                  <th class="text-end">On-hand</th>
+                  <th class="text-end">Reserved</th>
+                  <th class="text-end">Available</th>
+                  <th class="text-end">Shortage</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let it of orderDetail.items">
+                  <td>{{ it.name }}</td>
+                  <td class="text-end">{{ it.required | number }}</td>
+                  <td class="text-end">{{ it.allocatedQty | number }}</td>
+                  <td class="text-end">{{ it.onHand | number }}</td>
+                  <td class="text-end">{{ it.reserved | number }}</td>
+                  <td class="text-end">{{ it.available | number }}</td>
+                  <td class="text-end" [class.text-danger]="it.shortage > 0">{{ it.shortage | number }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mt-2">
+            <span class="badge bg-success" *ngIf="orderDetail.allInStock">All items in stock ✅</span>
+            <span class="badge bg-warning text-dark" *ngIf="!orderDetail.allInStock">Insufficient stock ❗</span>
+          </div>
+        </div>
+
+        <div *ngIf="err" class="alert alert-danger mt-2">{{ err }}</div>
+        <div *ngIf="msg" class="alert alert-success mt-2">{{ msg }}</div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="shipModalVisible=false">Close</button>
+
+        <button class="btn btn-outline-primary"
+          *ngIf="(orderDetail?.status || '').toUpperCase()!=='ALLOCATED' 
+                 && (orderDetail?.status || '').toUpperCase()!=='SHIPPED'"
+          (click)="allocateNow()" [disabled]="shipLoading">
+          Reserve (Allocate)
+        </button>
+
+        <button class="btn btn-primary"
+                *ngIf="(orderDetail?.status || '').toUpperCase()==='ALLOCATED'"
+                (click)="shipNow()" [disabled]="shipLoading">
+          Ship Now
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal-backdrop fade show" *ngIf="addProdVisible"></div>
+<div class="modal fade show d-block" *ngIf="addProdVisible" role="dialog" aria-modal="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Add Product</h5>
+        <button type="button" class="btn-close" (click)="cancelAddProduct()"></button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="err" class="alert alert-danger">{{ err }}</div>
+        <div *ngIf="msg" class="alert alert-success">{{ msg }}</div>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Name *</label>
+            <input class="form-control" [(ngModel)]="newProd.name" maxlength="150" />
+          </div>
+
+          <div class="col-12 col-sm-6">
+            <label class="form-label">Unit Price</label>
+            <input type="number" class="form-control" [(ngModel)]="newProd.unitPrice" min="0" />
+          </div>
+
+          <div class="col-12 col-sm-6">
+            <label class="form-label">Quantity (on-hand)</label>
+            <input type="number" class="form-control" [(ngModel)]="newProd.quantity" min="0" />
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Image URL (optional)</label>
+            <input class="form-control" [(ngModel)]="newProd.image" />
+          </div>
+
+          <div class="col-12">
+            <label class="form-label d-flex justify-content-between align-items-center">
+              <span>Category</span>
+              <button type="button" class="btn btn-sm btn-link" (click)="toggleNewCat()">
+                {{ newCatMode ? 'Pick existing' : 'Add new category' }}
+              </button>
+            </label>
+
+            <ng-container *ngIf="!newCatMode">
+              <select class="form-select" [(ngModel)]="newProd.categoryId">
+                <option [ngValue]="null">— None —</option>
+                <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+              </select>
+              <div class="form-text" *ngIf="catLoading">Loading categories…</div>
+              <div class="text-danger small mt-1" *ngIf="catErr">{{ catErr }}</div>
+            </ng-container>
+
+            <ng-container *ngIf="newCatMode">
+              <div class="input-group">
+                <input class="form-control" [(ngModel)]="newCatName" placeholder="Category name" maxlength="120" />
+                <button class="btn btn-outline-primary" (click)="saveNewCategory()" [disabled]="newCatSaving">
+                  {{ newCatSaving ? 'Saving…' : 'Save' }}
+                </button>
+              </div>
+              <div class="text-danger small mt-1" *ngIf="catErr">{{ catErr }}</div>
+            </ng-container>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" rows="3" [(ngModel)]="newProd.description"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="cancelAddProduct()">Cancel</button>
+        <button class="btn btn-primary"
+                (click)="saveNewProduct()
+                "
+                [disabled]="addProdSubmitting || !newProd.name || !newProd.name.trim()">
+          {{ addProdSubmitting ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add Raw Material Modal -->
+<div class="modal-backdrop fade show" *ngIf="addRawVisible"></div>
+<div class="modal fade show d-block" *ngIf="addRawVisible" role="dialog" aria-modal="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Add Raw Material</h5>
+        <button type="button" class="btn-close" (click)="cancelAddRaw()"></button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="rawErr" class="alert alert-danger">{{ rawErr }}</div>
+        <div *ngIf="rawMsg" class="alert alert-success">{{ rawMsg }}</div>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Name *</label>
+            <input class="form-control" [(ngModel)]="newRaw.name" maxlength="150" />
+          </div>
+
+          <div class="col-12 col-sm-6">
+            <label class="form-label">Unit Price</label>
+            <input type="number" class="form-control" [(ngModel)]="newRaw.unitPrice" min="0" />
+          </div>
+
+          <div class="col-12 col-sm-6">
+            <label class="form-label">Quantity (on-hand)</label>
+            <input type="number" class="form-control" [(ngModel)]="newRaw.quantity" min="0" />
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Image URL (optional)</label>
+            <input class="form-control" [(ngModel)]="newRaw.image" />
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Supplier *</label>
+            <select class="form-select" [(ngModel)]="newRaw.supplierId">
+              <option [ngValue]="null">— Select Supplier —</option>
+              <option *ngFor="let s of suppliers" [ngValue]="s.id">{{ s.name }}</option>
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" rows="3" [(ngModel)]="newRaw.description"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="cancelAddRaw()">Cancel</button>
+        <button class="btn btn-primary"
+                (click)="saveNewRaw()"
+                [disabled]="addRawSubmitting || !newRaw.name || !newRaw.supplierId">
+          {{ addRawSubmitting ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+<!-- Bulk Assign Confirm Modal -->
+<div class="modal-backdrop fade show" *ngIf="confirmBulkAssignVisible"></div>
+<div class="modal fade show d-block" *ngIf="confirmBulkAssignVisible" role="dialog" aria-modal="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Assign selected products to category</h5>
+        <button type="button" class="btn-close" (click)="cancelBulkAssignConfirm()"></button>
+      </div>
+
+      <div class="modal-body">
+        <p class="mb-2">
+          You are about to assign <b>{{ selectedOnPageCount() }}</b> product(s) to
+          <b>{{ getCategoryName(bulkCategoryId) }}</b>.
+        </p>
+
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" id="setPrimaryChk"
+                 [(ngModel)]="bulkSetPrimary">
+          <label class="form-check-label" for="setPrimaryChk">
+            Also set this as the product’s <b>primary category</b> (applies only when a single category is chosen)
+          </label>
+        </div>
+
+        <p class="text-muted small mb-0 mt-2">
+          Existing mappings will be skipped. You need <code>INVENTORY_MANAGER</code> or <code>INVENTORY_ADMIN</code> role.
+        </p>
+        <div *ngIf="err" class="alert alert-danger mt-3">{{ err }}</div>
+        <div *ngIf="msg" class="alert alert-success mt-3">{{ msg }}</div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="cancelBulkAssignConfirm()" [disabled]="bulkBusy">Cancel</button>
+        <button class="btn btn-primary" (click)="confirmBulkAssign()" [disabled]="bulkBusy">
+          {{ bulkBusy ? 'Assigning…' : 'Confirm' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Return Order Modal (create from shipment) -->
+<div class="modal-backdrop fade show" *ngIf="returnModalVisible"></div>
+<div class="modal fade show d-block" *ngIf="returnModalVisible" role="dialog" aria-modal="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Record Return — PO #{{ returnForm.purchaseOrderId }}</h5>
+        <button type="button" class="btn-close" (click)="returnModalVisible=false" [disabled]="returnBusy"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="row g-3 mb-2">
+          <div class="col-12 col-sm-4">
+            <label class="form-label">Return Date</label>
+            <input type="date" class="form-control" [(ngModel)]="returnForm.returnDate" />
+          </div>
+          <div class="col-12 col-sm-4">
+            <label class="form-label">Status</label>
+            <select class="form-select" [(ngModel)]="returnForm.status">
+              <option value="REQUESTED">REQUESTED</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="RECEIVED">RECEIVED</option>
+            </select>
+          </div>
+          <div class="col-12 col-sm-4">
+            <label class="form-label">Returned By (User ID)</label>
+            <input type="number" class="form-control" [(ngModel)]="returnForm.returnedByUserId" min="1" />
+          </div>
+          <div class="col-12">
+            <label class="form-label">Reason</label>
+            <input class="form-control" [(ngModel)]="returnForm.returnReason" placeholder="e.g., Damaged, Wrong item…" />
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="text-end" style="width:120px">Ordered</th>
+                <th style="width:160px">Return Qty</th>
+                <th>Condition Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let it of returnForm.items; let i = index">
+                <td>
+                  <div class="fw-semibold">{{ it.name }}</div>
+                  <div class="text-muted small">PO Item: {{ it.purchaseOrderItemId || '—' }} • Product: {{ it.productId || '—' }}</div>
+                </td>
+                <td class="text-end">{{ it.ordered }}</td>
+                <td>
+                  <input type="number" class="form-control" [max]="it.ordered" min="0"
+                         [ngModel]="it.returnQty"
+                         (ngModelChange)="updateReturnQty(i, $event)" />
+                </td>
+                <td>
+                  <input class="form-control" [(ngModel)]="it.conditionNote" placeholder="Optional note" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert alert-info" *ngIf="shipLoading">Loading order items…</div>
+        <div class="alert alert-danger" *ngIf="err">{{ err }}</div>
+        <div class="alert alert-success" *ngIf="msg">{{ msg }}</div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="returnModalVisible=false" [disabled]="returnBusy">Cancel</button>
+        <button class="btn btn-primary" (click)="submitReturn()" [disabled]="returnBusy">
+          {{ returnBusy ? 'Submitting…' : 'Submit Return' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= Process Return Modal (Inventory Manager) ================= -->
+<div class="modal-backdrop fade show" *ngIf="processVisible"></div>
+<div class="modal fade show d-block" *ngIf="processVisible" role="dialog" aria-modal="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          Process Return — RO #{{ currentReturn?.roId }}
+          (PO #{{ currentReturn?.purchaseOrder?.poId || currentReturn?.purchaseOrder?.id || '—' }})
+        </h5>
+        <button type="button" class="btn-close" (click)="processVisible=false" [disabled]="processBusy"></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Header facts -->
+        <div class="row small text-muted mb-3">
+          <div class="col">
+            <div>
+              <span class="text-secondary">Date:</span>
+              {{ currentReturn?.roReturnDate ? (currentReturn?.roReturnDate | date:'medium') : '—' }}
+            </div>
+            <div>
+              <span class="text-secondary">Reason:</span>
+              {{ currentReturn?.roReturnReason || '—' }}
+            </div>
+          </div>
+          <div class="col">
+            <div>
+              <span class="text-secondary">Requested by:</span>
+              {{ currentReturn?.returnedBy?.name || currentReturn?.returnedBy?.email || currentReturn?.returnedBy?.id || '—' }}
+            </div>
+            <div>
+              <span class="text-secondary">Current status:</span>
+              {{ currentReturn?.roStatus || '—' }}
+            </div>
+          </div>
+          <div class="col text-end fw-semibold">
+            Accepted total: {{ totalAccepted() }}
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="row g-3 mb-2">
+          <div class="col-12 col-sm-4">
+            <label class="form-label">Set Status</label>
+            <select class="form-select" [(ngModel)]="processForm.status">
+              <option value="RECEIVED">RECEIVED</option>
+              <option value="APPROVED">APPROVED</option>
+            </select>
+          </div>
+          <div class="col-12 col-sm-4">
+            <label class="form-label">Processed By (User ID)</label>
+            <input type="number" class="form-control" [(ngModel)]="processForm.processedByUserId" min="1" />
+          </div>
+        </div>
+
+        <!-- Items -->
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="text-end" style="width:120px">Requested</th>
+                <th style="width:160px">Accept (→ stock)</th>
+                <th style="width:160px">Scrap</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let it of processForm.items; let i = index">
+                <td class="fw-semibold">{{ it.name }}</td>
+                <td class="text-end">{{ it.requested }}</td>
+                <td>
+                  <input type="number" class="form-control" min="0" [max]="it.requested - it.scrapQty"
+                         [ngModel]="it.acceptQty"
+                         (ngModelChange)="updateProcessQty(i, 'accept', $event)" />
+                </td>
+                <td>
+                  <input type="number" class="form-control" min="0" [max]="it.requested - it.acceptQty"
+                         [ngModel]="it.scrapQty"
+                         (ngModelChange)="updateProcessQty(i, 'scrap', $event)" />
+                </td>
+                <td>
+                  <input class="form-control" [(ngModel)]="it.note" placeholder="Optional note" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert alert-danger" *ngIf="err">{{ err }}</div>
+        <div class="alert alert-success" *ngIf="msg">{{ msg }}</div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="processVisible=false" [disabled]="processBusy">Cancel</button>
+        <button class="btn btn-primary" (click)="submitProcessReturn()" [disabled]="processBusy || totalAccepted()<0">
+          {{ processBusy ? 'Processing…' : 'Apply & Finalize' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- ================= /Process Return Modal ================= -->
+
+<app-profile-dialog
+  [visible]="profileVisible"
+  [user]="profileUser"
+  (close)="profileVisible=false"
+  (saved)="onProfileSaved(); profileVisible=false">
+</app-profile-dialog>

@@ -1,0 +1,20 @@
+/* Keep dialog inside viewport */
+.modal-content{
+  max-height: calc(100vh - 2rem);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Make only the body scroll, hide the scrollbar */
+.modal-body.scroll-y{
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;          /* Firefox */
+}
+.modal-body.scroll-y::-webkit-scrollbar{
+  width: 0; height: 0;            /* Chrome/Safari/Edge */
+}
+
+/* Optional: a little breathing room around the dialog */
+.modal.show .modal-dialog{ margin: 1rem auto; }

@@ -1,0 +1,83 @@
+<div class="container mt-4">
+  <h2>Create Return Order</h2>
+
+  <!-- 🆔 Purchase Order ID -->
+  <div class="mb-3">
+    <label for="purchaseOrderId" class="form-label">Purchase Order ID</label>
+    <input
+      type="number"
+      id="purchaseOrderId"
+      class="form-control"
+      [(ngModel)]="purchaseOrderId"
+      (blur)="onPurchaseOrderIdBlur()"
+      placeholder="Enter Purchase Order ID"
+    />
+  </div>
+
+  <!-- 🧾 Order Summary -->
+  <div *ngIf="customerName" class="mb-3 border rounded p-3 bg-light">
+    <p><strong>Customer Name:</strong> {{ customerName }}</p>
+    <p><strong>Order Date:</strong> {{ orderDate | date: 'mediumDate' }}</p>
+    <p><strong>Total Items:</strong> {{ totalItems }}</p>
+  </div>
+
+  <!-- 🛒 Product Selection -->
+  <div *ngIf="orderItems.length">
+    <label class="form-label">Select Products to Return</label>
+    <div *ngFor="let item of orderItems" class="border rounded p-3 mb-2">
+      <div class="form-check">
+        <input
+          type="checkbox"
+          class="form-check-input"
+          [checked]="item.isSelected"
+          (change)="toggleItemSelection(item)"
+        />
+        <label class="form-check-label">
+          {{ item.productName }} (Ordered Qty: {{ item.quantity }})
+        </label>
+      </div>
+
+      <div *ngIf="item.isSelected" class="mt-2">
+        <label>Return Quantity</label>
+        <input
+          type="number"
+          class="form-control mb-2"
+          [(ngModel)]="item.returnQuantity"
+          [ngModelOptions]="{ standalone: true }"
+          min="1"
+          [max]="item.quantity"
+        />
+
+        <label>Condition Note</label>
+        <textarea
+          class="form-control"
+          rows="2"
+          [(ngModel)]="item.conditionNote"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="Describe product condition"
+        ></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📝 Return Reason -->
+  <div class="mb-3">
+    <label for="returnReason" class="form-label">Return Reason</label>
+    <input
+      type="text"
+      id="returnReason"
+      class="form-control"
+      [(ngModel)]="returnReason"
+      placeholder="Reason for return"
+    />
+  </div>
+
+  <!-- ✅ Submit Button -->
+  <button class="btn btn-primary" (click)="submitForm()">Submit Return Order</button>
+
+  <!-- 💬 Feedback -->
+  <div class="mt-3">
+    <div *ngIf="successMessage" class="alert alert-success">{{ successMessage }}</div>
+    <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+  </div>
+</div>

@@ -1,0 +1,146 @@
+/* .return-order-container {
+  max-width: 500px;
+  margin: auto;
+  background-color: #f9fafb;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.btn {
+  width: 100%;
+}
+
+.alert {
+  font-weight: 500;
+} */
+/* Layout & Container */
+/* Container */
+.container {
+  max-width: 800px;
+  margin: auto;
+  padding: 30px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+}
+
+/* Heading */
+h2 {
+  font-size: 28px;
+  margin-bottom: 24px;
+  font-weight: 600;
+  color: #2c3e50;
+  border-bottom: 2px solid #e0e0e0;
+  padding-bottom: 10px;
+}
+
+/* Labels */
+label.form-label {
+  font-weight: 500;
+  color: #444;
+}
+
+/* Inputs & Selects */
+input.form-control,
+textarea.form-control,
+select.form-select {
+  background-color: #fff;
+  color: #333;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 10px;
+  transition: border 0.3s, box-shadow 0.3s;
+}
+
+input.form-control:focus,
+textarea.form-control:focus,
+select.form-select:focus {
+  border-color: #3498db;
+  box-shadow: 0 0 5px rgba(52, 152, 219, 0.4);
+  outline: none;
+}
+
+/* Product Cards */
+.border.rounded.p-3.mb-2 {
+  background-color: #f9f9f9;
+  border: 1px solid #ddd;
+  border-left: 4px solid #3498db;
+  margin-bottom: 16px;
+  transition: background 0.2s;
+}
+
+.border.rounded.p-3.mb-2:hover {
+  background-color: #f0f8ff;
+}
+
+/* Checkbox */
+.form-check-input {
+  accent-color: #3498db;
+}
+
+.form-check-label {
+  font-weight: 500;
+}
+
+/* Button */
+.btn-primary {
+  background-color: #3498db;
+  border: none;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 6px;
+  transition: background-color 0.3s ease;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background-color: #2a80b9;
+}
+
+/* Alerts */
+.alert {
+  padding: 12px;
+  border-radius: 6px;
+  font-weight: 500;
+  margin-top: 15px;
+}
+
+.alert-success {
+  background-color: #e6f7ec;
+  color: #2e7d32;
+  border-left: 5px solid #2e7d32;
+}
+
+.alert-danger {
+  background-color: #fdecea;
+  color: #c0392b;
+  border-left: 5px solid #c0392b;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .container {
+    padding: 20px;
+  }
+
+  h2 {
+    font-size: 22px;
+  }
+
+  .btn-primary {
+    width: 100%;
+  }
+}
+

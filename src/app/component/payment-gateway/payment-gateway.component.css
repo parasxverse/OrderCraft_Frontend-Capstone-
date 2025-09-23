@@ -1,0 +1,133 @@
+/* —— Container & card —— */
+.pg-wrap{
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  background:
+    radial-gradient(1000px 600px at 10% -10%, rgba(79,124,249,.18), transparent 60%),
+    radial-gradient(900px 500px at 90% 110%, rgba(0,212,255,.15), transparent 55%),
+    #f7f9fc;
+}
+
+.pg-card{
+  width: min(520px, 92vw);
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(2,6,23,.12);
+  border: 1px solid #eef2f7;
+  animation: rise .35s ease-out;
+}
+@keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+
+.pg-header{
+  display:grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 16px;
+  align-items:center;
+  padding: 18px 20px;
+  background: linear-gradient(90deg, #4f7cf9, #6a8dff);
+  color:#fff;
+}
+.pg-header .brand{
+  display:flex; align-items:center; gap:10px; font-weight:600;
+}
+.pg-header .chip{
+  width:28px;height:20px;border-radius:4px;background:linear-gradient(135deg,#ffe082,#ffca28);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);
+}
+.pg-header .lock{opacity:.95;font-size:.95rem}
+.pg-header .order, .pg-header .amount{ text-align:right; }
+.pg-header .order div, .pg-header .amount div{ opacity:.9; font-size:.8rem; }
+
+/* —— Form —— */
+form{ padding: 18px 20px 22px; }
+.form-label{ font-weight:600; color:#0f172a; }
+.req{ color:#ef4444; }
+
+.mb-3{ margin-bottom:1rem; }
+.row{ display:flex; gap:14px; }
+.col{ flex:1; }
+
+.form-control, .form-select{
+  width:100%;
+  border:1px solid #e5e7eb;
+  border-radius:12px;
+  padding:.85rem .95rem;
+  font-size:1rem;
+  background:#fff;
+  transition: border-color .2s, box-shadow .2s;
+}
+.form-control:focus, .form-select:focus{
+  border-color:#4f7cf9;
+  box-shadow:0 0 0 4px rgba(79,124,249,.15);
+  outline:none;
+}
+.invalid{
+  display:block;
+  margin-top:.35rem;
+  color:#ef4444;
+  font-size:.85rem;
+}
+
+/* Card number addon (brand) */
+.with-addon{ position:relative; }
+.with-addon .addon{
+  position:absolute; right:10px; top:50%; transform:translateY(-50%);
+  font-size:.85rem; color:#64748b; background:#f8fafc; border:1px solid #e2e8f0;
+  padding:.25rem .5rem; border-radius:999px;
+}
+
+/* Payment method segmented control */
+.pg-segment{
+  display:flex; gap:10px;
+}
+.pg-segment label{
+  position:relative; cursor:pointer; user-select:none;
+}
+.pg-segment input{ display:none; }
+.pg-segment span{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:.6rem .8rem; border-radius:12px;
+  border:1px solid #e5e7eb; background:#fff;
+  color:#0f172a; font-weight:600;
+  transition:transform .08s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.pg-segment input:checked + span{
+  border-color:#4f7cf9; box-shadow:0 8px 18px rgba(79,124,249,.18);
+}
+.pg-segment span:hover{ transform:translateY(-1px); }
+
+/* Pay button */
+.paybtn{
+  margin-top:.35rem;
+  border-radius:12px;
+  padding:.9rem 1rem;
+  font-weight:700;
+  border:0;
+  background:linear-gradient(90deg,#4f7cf9,#6a8dff);
+  color:#fff;
+  box-shadow:0 14px 30px rgba(79,124,249,.35);
+  transition:transform .06s ease, box-shadow .25s ease, opacity .2s ease;
+}
+.paybtn:hover{ transform:translateY(-1px); box-shadow:0 18px 36px rgba(79,124,249,.42); }
+.paybtn:disabled{ opacity:.7; box-shadow:none; cursor:not-allowed; }
+
+/* Tiny CSS spinner */
+.spinner{
+  width:16px;height:16px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.55);
+  border-top-color:#fff; display:inline-block; margin-right:8px;
+  animation:spin .7s linear infinite; vertical-align:-3px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Trust row */
+.trust{
+  margin-top:12px; color:#64748b; font-size:.9rem; text-align:center;
+}
+
+/* Utilities */
+.w-100{ width:100%; }
+.alert{ padding:.8rem 1rem; border-radius:10px; }
+.alert-danger{ background:#fee2e2; color:#991b1b; }

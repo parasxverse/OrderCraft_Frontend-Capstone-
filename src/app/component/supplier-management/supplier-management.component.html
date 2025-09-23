@@ -1,0 +1,210 @@
+<!-- supplier-management.component.html -->
+
+<!-- Optional: modal styles scoped to this template -->
+<style>
+  /* Keep dialog within viewport and make only the body scroll */
+  .modal-dialog.modal-dialog-scrollable {
+    margin: 1rem auto;
+    max-height: calc(100vh - 2rem);
+    display: flex;
+  }
+  .modal-dialog-scrollable .modal-content {
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-dialog-scrollable .modal-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;              /* Firefox: hide scrollbar */
+  }
+  .modal-dialog-scrollable .modal-body::-webkit-scrollbar {
+    width: 0; height: 0;                /* WebKit: hide scrollbar */
+  }
+</style>
+
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Suppliers</h2>
+    <button class="btn btn-primary" (click)="openNewSupplier()">➕ New Supplier</button>
+  </div>
+
+  <!-- Live Search -->
+  <div class="input-group mb-3">
+    <input type="text"
+           class="form-control"
+           placeholder="Search suppliers..."
+           [(ngModel)]="search"
+           (ngModelChange)="onSearchChange($event)">
+    <button class="btn btn-outline-dark ms-4" (click)="search=''; loadSuppliers()">Clear</button>
+  </div>
+
+  <!-- Supplier Table -->
+  <table class="table table-bordered table-hover">
+    <thead class="table-light">
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Phone</th>
+        <th>Email</th>
+        <th>Contact Person</th>
+        <th>Address</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of pagedSuppliers">
+        <td>{{ s.id }}</td>
+        <td>{{ s.name }}</td>
+        <td>{{ s.phone || '—' }}</td>
+        <td>{{ s.email || '—' }}</td>
+        <td>{{ s.contactPerson || '—' }}</td>
+        <td>
+          {{ s.address?.street || '' }},
+          {{ s.address?.city || '' }},
+          {{ s.address?.state || '' }},
+          {{ s.address?.country || '' }},
+          {{ s.address?.postalCode || '' }}
+        </td>
+        <td class="text-end text-nowrap">
+          <div class="d-inline-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-primary" (click)="openEditSupplier(s)">✏️ Edit</button>
+            <button class="btn btn-sm btn-outline-danger"  (click)="deleteSupplier(s.id)">🗑 Delete</button>
+          </div>
+        </td>
+      </tr>
+      <tr *ngIf="!suppliers.length">
+        <td colspan="7" class="text-center text-muted">No suppliers found.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Pagination -->
+  <div class="d-flex justify-content-between align-items-center" *ngIf="suppliers.length">
+    <button class="btn btn-outline-secondary btn-sm" (click)="prevPage()" [disabled]="page===0">‹ Prev</button>
+    <span>Page {{ page+1 }} of {{ totalPages }} • {{ totalItems }} total</span>
+    <button class="btn btn-outline-secondary btn-sm" (click)="nextPage()" [disabled]="page+1 >= totalPages">Next ›</button>
+  </div>
+</div>
+
+<!-- Supplier Modal -->
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showModal" style="background: rgba(0,0,0,0.5)">
+  <!-- 👇 added modal-dialog-scrollable -->
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content shadow-lg rounded-3">
+
+      <!-- Header -->
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">
+          <i class="bi bi-building"></i>
+          {{ editMode ? 'Edit Supplier' : 'New Supplier' }}
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showModal=false"></button>
+      </div>
+
+      <!-- Body (scrolls) -->
+      <div class="modal-body">
+        <form #supplierForm="ngForm" novalidate>
+
+          <!-- Name -->
+          <div class="mb-3">
+            <label class="form-label">
+              Name <span class="text-danger">*</span>
+            </label>
+            <input class="form-control"
+                   [(ngModel)]="currentSupplier.name"
+                   name="name"
+                   required
+                   minlength="3"
+                   #name="ngModel" />
+            <div *ngIf="name.invalid && (name.dirty || name.touched)" class="text-danger small">
+              <div *ngIf="name.errors?.['required']">Name is required.</div>
+              <div *ngIf="name.errors?.['minlength']">Minimum 3 characters.</div>
+            </div>
+          </div>
+
+          <!-- Phone -->
+          <div class="mb-3">
+            <label class="form-label">Phone<span class="text-danger">*</span></label>
+            <input class="form-control"
+                   [(ngModel)]="currentSupplier.phone"
+                   name="phone"
+                   pattern="^[0-9]{10}$"
+                   #phone="ngModel" />
+            <div *ngIf="phone.invalid && (phone.dirty || phone.touched)" class="text-danger small">
+              <div *ngIf="phone.errors?.['pattern']">Enter valid 10-digit phone number.</div>
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div class="mb-3">
+            <label class="form-label">Email<span class="text-danger">*</span></label>
+            <input class="form-control" [(ngModel)]="currentSupplier.email" name="email"
+                   pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" #email="ngModel"/>
+            <div *ngIf="email.invalid && (email.dirty || email.touched)" class="text-danger small">
+              <div *ngIf="email.errors?.['pattern']">
+                Please enter a valid email address 
+              </div>
+            </div>
+          </div>
+
+          <!-- Contact Person -->
+          <div class="mb-3">
+            <label class="form-label">Contact Person<span class="text-danger">*</span></label>
+            <input class="form-control"
+                   [(ngModel)]="currentSupplier.contactPerson"
+                   name="contactPerson" />
+          </div>
+
+          <hr />
+
+          <!-- Address -->
+          <h6 class="text-secondary">Address Details</h6>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Street<span class="text-danger">*</span></label>
+              <input class="form-control" [(ngModel)]="currentSupplier.address!.street" name="street" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">City<span class="text-danger">*</span></label>
+              <input class="form-control" [(ngModel)]="currentSupplier.address!.city" name="city" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">State<span class="text-danger">*</span></label>
+              <input class="form-control" [(ngModel)]="currentSupplier.address!.state" name="state" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Country<span class="text-danger">*</span></label>
+              <input class="form-control" [(ngModel)]="currentSupplier.address!.country" name="country" />
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Postal Code<span class="text-danger">*</span></label>
+              <input class="form-control"
+                     [(ngModel)]="currentSupplier.address!.postalCode"
+                     name="postalCode"
+                     pattern="^[0-9]{5,6}$"
+                     #postalCode="ngModel" />
+              <div *ngIf="postalCode.invalid && (postalCode.dirty || postalCode.touched)" class="text-danger small">
+                <div *ngIf="postalCode.errors?.['pattern']">Enter valid postal code (5-6 digits).</div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Footer (fixed, always visible) -->
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="showModal=false">
+          <i class="bi bi-x-circle"></i> Cancel
+        </button>
+        <button class="btn btn-success"
+                [disabled]="supplierForm.invalid"
+                (click)="saveSupplier()">
+          <i class="bi" [ngClass]="editMode ? 'bi-save' : 'bi-plus-circle'"></i>
+          {{ editMode ? 'Update' : 'Save' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

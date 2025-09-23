@@ -1,0 +1,176 @@
+<div class="pg-wrap">
+  <div class="pg-card">
+    <div class="pg-header">
+      <div class="brand">
+        <span class="chip"></span>
+        <span class="lock"><i class="ri-lock-2-line"></i> Secured Checkout</span>
+      </div>
+      <div class="order">
+        <div>Order ID</div>
+        <strong>#{{ orderId }}</strong>
+      </div>
+      <div class="amount">
+        <div>Amount</div>
+        <strong>₹ {{ totalAmount | number : '1.2-2' }}</strong>
+      </div>
+    </div>
+
+    <form #f="ngForm" (ngSubmit)="payNow(f)" novalidate>
+      <!-- Name -->
+      <div class="mb-3">
+        <label class="form-label">Name on Account / Card <span class="req">*</span></label>
+        <input class="form-control"
+               name="name"
+               [(ngModel)]="name"
+               required
+               minlength="2"
+               pattern="^[A-Za-z][A-Za-z\s'.-]{1,}$"
+               autocomplete="name"
+               #nameCtrl="ngModel" />
+        <small class="invalid" *ngIf="nameCtrl.invalid && (nameCtrl.dirty || nameCtrl.touched)">
+          {{ nameCtrl.errors?.['required'] ? 'Name is required.' :
+             nameCtrl.errors?.['minlength'] ? 'Min 2 characters.' :
+             'Only letters, spaces and . \'- allowed.' }}
+        </small>
+      </div>
+
+      <!-- Payment mode -->
+      <div class="mb-3">
+        <label class="form-label">Payment Method <span class="req">*</span></label>
+        <div class="pg-segment">
+          <label>
+            <input type="radio" name="paymentMode" [(ngModel)]="paymentMode" value="CARD" required />
+            <span><i class="ri-bank-card-line"></i> Card</span>
+          </label>
+          <label>
+            <input type="radio" name="paymentMode" [(ngModel)]="paymentMode" value="UPI" />
+            <span><i class="ri-qr-code-line"></i> UPI</span>
+          </label>
+          <label>
+            <input type="radio" name="paymentMode" [(ngModel)]="paymentMode" value="NETBANKING" />
+            <span><i class="ri-bank-line"></i> Net Banking</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- CARD -->
+      <div *ngIf="paymentMode === 'CARD'">
+        <div class="mb-3">
+          <label class="form-label">Card Number <span class="req">*</span></label>
+          <div class="with-addon">
+            <input class="form-control"
+                   name="cardNumber"
+                   [(ngModel)]="cardNumber"
+                   required
+                   inputmode="numeric"
+                   autocomplete="cc-number"
+                   placeholder="•••• •••• •••• ••••"
+                   maxlength="19"
+                   (input)="formatCardNumber()"
+                   #cardCtrl="ngModel" />
+            <span class="addon">{{ cardType }}</span>
+          </div>
+          <small class="invalid" *ngIf="cardCtrl.invalid && (cardCtrl.dirty || cardCtrl.touched)">
+            Card number is required.
+          </small>
+          <small class="invalid" *ngIf="cardCtrl.valid && !isValidCardNumber()">
+            Enter a valid 16-digit card number.
+          </small>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col">
+            <label class="form-label">Expiry <span class="req">*</span></label>
+            <input class="form-control"
+                   name="expiry"
+                   [(ngModel)]="expiry"
+                   required
+                   inputmode="numeric"
+                   autocomplete="cc-exp"
+                   placeholder="MM/YY"
+                   maxlength="5"
+                   (input)="formatExpiry()"
+                   #expCtrl="ngModel" />
+            <small class="invalid" *ngIf="expCtrl.invalid && (expCtrl.dirty || expCtrl.touched)">
+              Expiry is required.
+            </small>
+            <small class="invalid" *ngIf="expCtrl.valid && isExpired()">
+              Card is expired.
+            </small>
+          </div>
+
+          <div class="col">
+            <label class="form-label">CVV <span class="req">*</span></label>
+            <input class="form-control"
+                   name="cvv"
+                   [(ngModel)]="cvv"
+                   required
+                   inputmode="numeric"
+                   autocomplete="cc-csc"
+                   placeholder="• • •"
+                   maxlength="3"
+                   (input)="digitsOnly('cvv', 3)"
+                   #cvvCtrl="ngModel" />
+            <small class="invalid" *ngIf="cvvCtrl.invalid && (cvvCtrl.dirty || cvvCtrl.touched)">
+              3-digit CVV required.
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <!-- UPI -->
+      <div *ngIf="paymentMode === 'UPI'" class="mb-3">
+        <label class="form-label">UPI ID <span class="req">*</span></label>
+        <input class="form-control"
+               name="upiId"
+               [(ngModel)]="upiId"
+               required
+               pattern="^[A-Za-z0-9.\-_]{2,}@[A-Za-z]{2,}$"
+               placeholder="example@upi"
+               #upiCtrl="ngModel" />
+        <!-- after -->
+<small class="error-text" *ngIf="upiId && !upiRegex.test(upiId)">
+  Enter a valid UPI ID (e.g., user&#64;bank).
+</small>
+
+      </div>
+
+      <!-- Net Banking -->
+      <div *ngIf="paymentMode === 'NETBANKING'" class="mb-3">
+        <label class="form-label">Select Bank <span class="req">*</span></label>
+        <select class="form-select"
+                name="bank"
+                [(ngModel)]="bank"
+                required
+                #bankCtrl="ngModel">
+          <option value="" disabled selected>Select bank</option>
+          <option>SBI</option>
+          <option>HDFC</option>
+          <option>ICICI</option>
+          <option>Axis</option>
+          <option>Yes Bank</option>
+        </select>
+        <small class="invalid" *ngIf="bankCtrl.invalid && (bankCtrl.dirty || bankCtrl.touched)">
+          Please select your bank.
+        </small>
+      </div>
+
+      <!-- Pay button -->
+      <button class="btn btn-primary w-100 paybtn"
+              type="submit"
+              [disabled]="isProcessing || !isFormModeValid(f)">
+        <span *ngIf="!isProcessing">Pay ₹ {{ totalAmount | number : '1.2-2' }}</span>
+        <span *ngIf="isProcessing" class="spinner"></span>
+        <span *ngIf="isProcessing"> Processing…</span>
+      </button>
+
+      <div *ngIf="paymentFailed" class="alert alert-danger mt-3">
+        ❌ Payment failed. Please try again.
+      </div>
+
+      <div class="trust">
+        <i class="ri-shield-check-line"></i> 256-bit SSL | <i class="ri-refund-2-line"></i> Secure & Private
+      </div>
+    </form>
+  </div>
+</div>

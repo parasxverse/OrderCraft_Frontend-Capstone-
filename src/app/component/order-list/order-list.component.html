@@ -1,0 +1,97 @@
+<div class="container mt-3">
+  <h2>📦 View All Orders & Reports</h2>
+
+  <!-- 🔍 Search and Filters -->
+  <div class="row mb-3">
+    <div class="col-md-3">
+      <input type="text" class="form-control" placeholder="Search by ID or Name"
+             [(ngModel)]="searchValue" (input)="applySearch()">
+    </div>
+    <div class="col-md-3">
+      <input type="date" class="form-control" [(ngModel)]="startDate">
+    </div>
+    <div class="col-md-3">
+      <input type="date" class="form-control" [(ngModel)]="endDate">
+    </div>
+    <div class="col-md-3 d-flex">
+      <button class="btn btn-primary me-2" (click)="applyFilter()">Filter</button>
+      <button class="btn btn-secondary" (click)="clearFilter()">Clear</button>
+    </div>
+  </div>
+
+  <!-- 📥 Download Buttons -->
+  <div class="mb-3">
+    <button class="btn btn-success me-2" (click)="downloadAll('pdf')">⬇ All (PDF)</button>
+    <button class="btn btn-success me-2" (click)="downloadAll('excel')">⬇ All (Excel)</button>
+    <button class="btn btn-info me-2" (click)="downloadSelected('pdf')">⬇ Selected (PDF)</button>
+    <button class="btn btn-info me-2" (click)="downloadSelected('excel')">⬇ Selected (Excel)</button>
+  </div>
+
+  <!-- 📜 Orders Table -->
+  <div *ngIf="!loading; else loadingTpl">
+    <table class="table table-bordered table-hover">
+      <thead>
+        <tr>
+          <th>
+            <input type="checkbox" [checked]="selectAllChecked" (change)="toggleSelectAll($event)">
+          </th>
+          <th>Order ID</th>
+          <th>Order Date</th>
+          <th>Order Type</th>
+          <th>Status</th>
+          <th>Customer/Supplier</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let order of paginatedOrders">
+          <td><input type="checkbox" [checked]="isSelected(order.id)" (change)="toggleSelection(order.id, $event)"></td>
+          <td>{{ order.id }}</td>
+          <td>{{ order.orderDate | date }}</td>
+          <td>{{ order.orderType }}</td>
+          <td>{{ order.status }}</td>
+          <td>{{ order.customerName || order.supplierName }}</td>
+          <td>
+            <button class="btn btn-sm btn-primary me-1" (click)="downloadSingle(order.id, 'pdf')">PDF</button>
+            <button class="btn btn-sm btn-primary" (click)="downloadSingle(order.id, 'excel')">Excel</button>
+          </td>
+        </tr>
+        <tr *ngIf="filteredOrders.length === 0">
+          <td colspan="7" class="text-center text-muted">No orders found</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ✅ Pagination -->
+    <!-- ✅ Pagination -->
+<div class="d-flex justify-content-center mt-2" *ngIf="totalPages > 1">
+  <button class="btn btn-outline-primary btn-sm me-2"
+          (click)="changePage(currentPage - 1)" [disabled]="currentPage === 1">
+    ◀ Prev
+  </button>
+
+  <ng-container *ngFor="let page of paginationRange">
+    <button *ngIf="page !== '...'"
+            class="btn btn-sm me-1"
+            [ngClass]="{'btn-primary': currentPage === page, 'btn-outline-primary': currentPage !== page}"
+            (click)="changePage(page)">
+      {{ page }}
+    </button>
+    <span *ngIf="page === '...'" class="btn btn-sm btn-light me-1 disabled">...</span>
+  </ng-container>
+
+  <button class="btn btn-outline-primary btn-sm ms-2"
+          (click)="changePage(currentPage + 1)" [disabled]="currentPage === totalPages">
+    Next ▶
+  </button>
+</div>
+
+  </div>
+
+  <ng-template #loadingTpl>
+    <div class="text-center mt-4">
+      <div class="spinner-border"></div>
+      <p>Loading orders...</p>
+    </div>
+  </ng-template>
+</div>
