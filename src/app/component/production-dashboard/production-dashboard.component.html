@@ -23,7 +23,7 @@
       (saved)="onProfileSaved(); profileVisible=false">
     </app-profile-dialog>
 
-    <button class="btn btn-outline-light btn-sm logout" (click)="logout()">
+    <button class="btn danger btn-sm logout" (click)="logout()">
       <i class="bi bi-box-arrow-right"></i> Logout
     </button>
   </div>
@@ -34,103 +34,43 @@
   <aside class="sidebar">
     <div class="sidebar-scroll">
       <ul class="menu">
-        <li>
-          <a (click)="setView('dashboard')" [class.active]="view==='dashboard'">
-            <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
-          </a>
-        </li>
-        <li>
-          <a (click)="setView('requests')" [class.active]="view==='requests'">
-            <i class="bi bi-inbox"></i><span>Requests</span>
-          </a>
-        </li>
-        <li>
-          <a (click)="setView('assign')" [class.active]="view==='assign'">
-            <i class="bi bi-clipboard-check"></i><span>Assign Task</span>
-          </a>
-        </li>
+        <li><a (click)="view='dashboard'" [class.active]="view==='dashboard'"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a></li>
+        <li><a (click)="view='requests'" [class.active]="view==='requests'"><i class="bi bi-inbox"></i><span>Requests</span></a></li>
+        <li><a (click)="view='assign'" [class.active]="view==='assign'"><i class="bi bi-clipboard-check"></i><span>Assign Task</span></a></li>
         <li class="section">More actions</li>
-        <li>
-          <a (click)="setView('progress')" [class.active]="view==='progress'">
-            <i class="bi bi-graph-up"></i><span>Track Production</span>
-          </a>
-        </li>
-        <li>
-          <a (click)="setView('timeline')" [class.active]="view==='timeline'">
-            <i class="bi bi-bar-chart-steps"></i><span>Timeline</span>
-          </a>
-        </li>
-        <li>
-          <a (click)="setView('reports')" [class.active]="view==='reports'">
-            <i class="bi bi-file-earmark-bar-graph"></i><span>Reports</span>
-          </a>
-        </li>
+        <li><a (click)="view='progress'" [class.active]="view==='progress'"><i class="bi bi-graph-up"></i><span>Track Production</span></a></li>
+        <li><a (click)="view='timeline'" [class.active]="view==='timeline'"><i class="bi bi-bar-chart-steps"></i><span>Timeline</span></a></li>
+        <li><a (click)="view='reports'" [class.active]="view==='reports'"><i class="bi bi-file-earmark-bar-graph"></i><span>Reports</span></a></li>
       </ul>
     </div>
-
-    <div class="nav-footer small text-muted">
-      Signed in as <span class="fw-semibold">{{ email }}</span>
-    </div>
+    <div class="nav-footer small text-muted">Signed in as <span class="fw-semibold">{{ email }}</span></div>
   </aside>
 
   <!-- Main Content -->
   <main class="content">
-    <!-- page header -->
     <div class="page-header">
       <h1>Production Management Dashboard</h1>
       <p class="subtitle">Real-time view of schedules, requests, and tasks</p>
     </div>
 
     <!-- alerts -->
-    <div *ngIf="okMsg" class="surface ok-msg">
-      {{ okMsg }}
-    </div>
-    <div *ngIf="errorMsg" class="surface err-msg">
-      {{ errorMsg }}
-    </div>
+    <div *ngIf="okMsg" class="alert success"><i class="bi bi-check-circle"></i> {{ okMsg }}</div>
+    <div *ngIf="errorMsg" class="alert danger"><i class="bi bi-exclamation-triangle"></i> {{ errorMsg }}</div>
 
     <!-- DASHBOARD VIEW -->
     <ng-container *ngIf="view==='dashboard'">
       <section class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-icon bg-blue"><i class="bi bi-calendar2-check"></i></div>
-          <div class="kpi-body">
-            <div class="kpi-value">{{ totalSchedules }}</div>
-            <div class="kpi-label">Total Schedules</div>
-          </div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-icon bg-amber"><i class="bi bi-lightning-charge"></i></div>
-          <div class="kpi-body">
-            <div class="kpi-value">{{ activeTasks }}</div>
-            <div class="kpi-label">Active Tasks</div>
-          </div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-icon bg-green"><i class="bi bi-check2-circle"></i></div>
-          <div class="kpi-body">
-            <div class="kpi-value">{{ completedTasks }}</div>
-            <div class="kpi-label">Completed Tasks</div>
-          </div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-icon bg-violet"><i class="bi bi-exclamation-octagon"></i></div>
-          <div class="kpi-body">
-            <div class="kpi-value">{{ delayedTasks }}</div>
-            <div class="kpi-label">Delayed Tasks</div>
-          </div>
-        </div>
+        <div class="kpi"><div class="kpi-icon bg-blue"><i class="bi bi-calendar2-check"></i></div><div class="kpi-body"><div class="kpi-value">{{ totalSchedules }}</div><div class="kpi-label">Total Schedules</div></div></div>
+        <div class="kpi"><div class="kpi-icon bg-amber"><i class="bi bi-lightning-charge"></i></div><div class="kpi-body"><div class="kpi-value">{{ activeTasks }}</div><div class="kpi-label">Active Tasks</div></div></div>
+        <div class="kpi"><div class="kpi-icon bg-green"><i class="bi bi-check2-circle"></i></div><div class="kpi-body"><div class="kpi-value">{{ completedTasks }}</div><div class="kpi-label">Completed Tasks</div></div></div>
+        <div class="kpi"><div class="kpi-icon bg-violet"><i class="bi bi-exclamation-octagon"></i></div><div class="kpi-body"><div class="kpi-value">{{ delayedTasks }}</div><div class="kpi-label">Delayed Tasks</div></div></div>
       </section>
 
       <section class="surface two-col">
         <div class="panel">
           <h3 class="panel-title">Recent Activity</h3>
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Task</th><th>Schedule</th><th>Window</th><th>Status</th><th>%</th>
-              </tr>
-            </thead>
+          <table class="modern-table">
+            <thead><tr><th>Task</th><th>Schedule</th><th>Window</th><th>Status</th><th>%</th></tr></thead>
             <tbody>
               <tr *ngFor="let t of recentTasks">
                 <td><b>#{{t.id}}</b> {{t.name}}</td>
@@ -139,9 +79,7 @@
                 <td><span [class]="badge(t.status)">{{t.status}}</span></td>
                 <td>{{t.percentComplete ?? 0}}%</td>
               </tr>
-              <tr *ngIf="!recentTasks.length">
-                <td colspan="5" class="muted">No recent activity</td>
-              </tr>
+              <tr *ngIf="!recentTasks.length"><td colspan="5" class="muted">No recent activity</td></tr>
             </tbody>
           </table>
         </div>
@@ -160,96 +98,149 @@
     </ng-container>
 
     <!-- REQUESTS VIEW -->
-   <!-- REQUESTS VIEW -->
-<ng-container *ngIf="view==='requests'">
-  <section class="surface">
-    <h3 class="panel-title">Pending Production Requests</h3>
-    <table class="table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Product</th>
-          <th>Qty</th>
-          <th>Category</th>
-          <th>Reason</th>
-          <th>Needed By</th>
-          <th>Requested By</th>
-          <th>Status</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let r of requests" [class.active]="r.id===selectedRequestId">
-          <td>{{ r.id }}</td>
-          <td>{{ r.productName }} (ID {{ r.productId }})</td>
-          <td>{{ r.quantity }}</td>
-          <td>{{ r.categoryName || '-' }}</td>
-          <td>{{ r.reason }}</td>
-          <td>{{ r.neededBy || '-' }}</td>
-          <td>{{ r.requestedBy || '-' }}</td>
-          <td>{{ r.status }}</td>
-          <td>
-            <button (click)="selectedRequestId=r.id; onSelectRequest()">
-              Create Schedule
-            </button>
-          </td>
-        </tr>
-        <tr *ngIf="!requests.length">
-          <td colspan="9" class="muted">No pending requests</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
+    <ng-container *ngIf="view==='requests'">
+      <section class="surface">
+        <h3 class="panel-title">Pending Production Requests</h3>
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Product</th><th>Qty</th><th>Category</th><th>Reason</th><th>Needed By</th><th>Requested By</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let r of requests" [class.active]="r.id===selectedRequestId">
+              <td>{{ r.id }}</td>
+              <td>{{ r.productName }} (ID {{ r.productId }})</td>
+              <td>{{ r.quantity }}</td>
+              <td>{{ r.categoryName || '-' }}</td>
+              <td>{{ r.reason }}</td>
+              <td>{{ r.neededBy || '-' }}</td>
+              <td>{{ r.requestedBy || '-' }}</td>
+              <td>{{ r.status }}</td>
+              <td><button class="btn primary" (click)="selectedRequestId=r.id; onSelectRequest()">Create Schedule</button></td>
+            </tr>
+            <tr *ngIf="!requests.length"><td colspan="9" class="muted">No pending requests</td></tr>
+          </tbody>
+        </table>
+      </section>
 
-  <!-- Schedule form appears only when a request is selected -->
-  <section class="surface" *ngIf="selectedRequest">
-    <h3 class="panel-title">
-      Schedule Production for Request #{{ selectedRequest.id }}
-    </h3>
-    <div class="form-grid">
-      <label>
-        Product: {{ selectedRequest.productName }} (ID {{ selectedRequest.productId }})
-      </label>
-      <label>Category: {{ selectedRequest.categoryName }}</label>
-      <label>Quantity: {{ selectedRequest.quantity }}</label>
+      <section class="surface" *ngIf="selectedRequest">
+  <h3 class="panel-title">Schedule Production for Request #{{ selectedRequest.id }}</h3>
 
-      <label>
-        Start
-        <input type="datetime-local" [(ngModel)]="createSched.start" />
-      </label>
-      <label>
-        End
-        <input type="datetime-local" [(ngModel)]="createSched.end" />
-      </label>
+  <!-- shortages -->
+  <div *ngIf="hasShortages" class="alert danger">
+    ⚠️ Cannot schedule. Insufficient raw materials.
+    <ul>
+      <li *ngFor="let s of bomShortages">
+        {{ s.material }} → Need {{ s.required }}, Available {{ s.available }}
+      </li>
+    </ul>
+  </div>
 
-      <label>
-        Belt
-       <select [(ngModel)]="createSched.unitName">
-      <option *ngFor="let b of availableBelts" [ngClass]="beltClass(b)" [ngValue]="b">
-        {{b}} ({{beltLoad[b] || 0}}/1000)
-      </option>
-    </select>
+  <!-- BOM table -->
+  <h4>BOM Raw Materials</h4>
+  <table class="modern-table">
+    <thead>
+      <tr>
+        <th>Material</th>
+        <th>Unit</th>
+        <th>Per-Unit Req</th>
+        <th>Available</th>
+        <th>Threshold</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let b of bomRows">
+        <td>{{ b.name }}</td>
+        <td>{{ b.unit }}</td>
+        <td>{{ b.qtyPerUnit }}</td>
+        <td>{{ b.available }}</td>
+        <td>{{ b.threshold }}</td>
+      </tr>
+      <tr *ngIf="!bomRows.length">
+        <td colspan="5" class="muted">No BOM data found</td>
+      </tr>
+    </tbody>
+  </table>
 
-      </label>
+   <!-- 🔥 ACTIVE SCHEDULES SECTION -->
+        <div *ngIf="activeSchedules?.length" class="alert info" style="margin-top: 15px;">
+          <b>Active Schedules for {{ selectedRequest.productName }}:</b>
+          <ul>
+            <li *ngFor="let s of activeSchedules">
+              Schedule #{{ s.id }} — Qty: {{ s.quantity }},
+              Start: {{ s.startDate | date:'short' }},
+              End: {{ s.endDate ? (s.endDate | date:'short') : 'Ongoing' }},
+              Unit: {{ s.unitName }},
+              Priority: {{ s.priority || 'NORMAL' }}
+            </li>
+          </ul>
+        </div>
+  <!-- schedule form -->
+  <!-- schedule form -->
+<div class="form-grid" style="margin-top: 18px;">
+  <label>
+    Product: <b>{{ selectedRequest.productName }}</b> (ID {{ selectedRequest.productId }})
+  </label>
+  <label>
+    Category: <b>{{ selectedRequest.categoryName || '—' }}</b>
+  </label>
+  <label>
+    Quantity: <b>{{ selectedRequest.quantity }}</b>
+  </label>
 
-      <button (click)="onCreateSchedule()">Confirm Schedule</button>
-    </div>
-  </section>
-</ng-container>
+  <label>
+    Start <input type="datetime-local" [(ngModel)]="createSched.start" />
+  </label>
+  <label>
+    End <input type="datetime-local" [(ngModel)]="createSched.end" />
+  </label>
 
+  <!-- show belts/units dynamically -->
+  <div *ngIf="units.length; else noUnits">
+    <label>
+      Available Belts/Units
+      <select [(ngModel)]="createSched.unitName">
+        <option *ngFor="let u of units" [ngValue]="u.unitName">
+          {{u.unitName}} (Cap: {{u.capacity}}, Active: {{beltLoad[u.unitName] || 0}})
+        </option>
+      </select>
+    </label>
+  </div>
+  <ng-template #noUnits>
+    <div class="muted">⚠️ No belts available for this category</div>
+  </ng-template>
+
+  <button
+    class="btn success"
+    (click)="onCreateSchedule()"
+    [disabled]="hasShortages || !units.length"
+  >
+    Confirm Schedule
+  </button>
+</div>
+
+</section>
+
+    </ng-container>
 
     <!-- ASSIGN TASK VIEW -->
     <ng-container *ngIf="view==='assign'">
       <section class="surface">
         <h3 class="panel-title">Assign Task</h3>
         <div class="form-grid">
-          <label>Task ID <input type="number" [(ngModel)]="assignForm.taskId"></label>
+          <label>
+          Task
+          <select [(ngModel)]="assignForm.taskId">
+            <option *ngFor="let t of plannedTasks" [ngValue]="t.id">
+              #{{t.id}} - {{t.name}} (Sched {{t.scheduleId}})
+            </option>
+          </select>
+        </label>
+
+
           <label>Unit <input [(ngModel)]="assignForm.unitName"></label>
           <label>Machine <input [(ngModel)]="assignForm.machineCode"></label>
           <label>Worker <input [(ngModel)]="assignForm.workerName"></label>
           <label>Start <input type="datetime-local" [(ngModel)]="assignForm.startTime"></label>
           <label>End <input type="datetime-local" [(ngModel)]="assignForm.endTime"></label>
-          <button (click)="onAssignTask()">Assign</button>
+          <button class="btn primary" (click)="onAssignTask()">Assign</button>
         </div>
       </section>
     </ng-container>
@@ -259,46 +250,97 @@
       <section class="surface">
         <h3 class="panel-title">Track Production / Update</h3>
         <div class="form-grid">
-          <label>Task ID <input type="number" [(ngModel)]="progressForm.taskId"></label>
+          <label>
+          Task
+          <select [(ngModel)]="progressForm.taskId">
+            <option *ngFor="let t of plannedTasks" [ngValue]="t.id">
+              #{{t.id}} - {{t.name}} (Sched {{t.scheduleId}})
+            </option>
+          </select>
+        </label>
+
           <label>Status <input [(ngModel)]="progressForm.status"></label>
           <label>% Complete <input type="number" [(ngModel)]="progressForm.percentComplete"></label>
-          <button (click)="onRecordProgress()">Save Progress</button>
+          <button class="btn primary" (click)="onRecordProgress()">Save Progress</button>
         </div>
 
         <div class="form-grid" style="margin-top:12px;">
-          <label>Task ID <input type="number" [(ngModel)]="deadlineForm.taskId"></label>
+          <label>
+          Task
+          <select [(ngModel)]="deadlineForm.taskId">
+            <option *ngFor="let t of plannedTasks" [ngValue]="t.id">
+              #{{t.id}} - {{t.name}} (Sched {{t.scheduleId}})
+            </option>
+          </select>
+        </label>
+
           <label>Deadline <input type="datetime-local" [(ngModel)]="deadlineForm.dueAt"></label>
-          <button (click)="onSetDeadline()">Set Deadline</button>
+          <button class="btn warning" (click)="onSetDeadline()">Set Deadline</button>
         </div>
       </section>
     </ng-container>
 
     <!-- TIMELINE VIEW -->
-    <ng-container *ngIf="view==='timeline'">
-      <section class="surface">
-        <h3 class="panel-title">Timeline</h3>
-        <div class="form-grid">
-          <label>Schedule ID <input type="number" [(ngModel)]="timelineForm.scheduleId"></label>
-          <button (click)="onLoadTimeline()">Load</button>
-        </div>
+<!-- TIMELINE VIEW -->
+<ng-container *ngIf="view==='timeline'">
+  <section class="surface">
+    <h3 class="panel-title">Timeline</h3>
+    <div class="form-grid">
+      <label>
+        Schedule
+        <select [(ngModel)]="timelineForm.scheduleId">
+          <option [ngValue]="null" disabled>-- Select Schedule --</option>
+          <option *ngFor="let s of schedules" [ngValue]="+s.id">
+            #{{s.id}} - {{s.productName}} (Qty: {{s.quantity}})
+          </option>
+        </select>
+      </label>
 
-        <div *ngIf="timelineRows.length; else emptyTL" class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Task</th><th>Window</th><th>Unit</th><th>Status</th><th>%</th></tr></thead>
-            <tbody>
-              <tr *ngFor="let t of timelineRows">
-                <td><b>#{{t.id}}</b> {{t.name}}</td>
-                <td class="muted">{{t.plannedStart}} → {{t.plannedEnd}}</td>
-                <td>{{t.unitName || '-'}}</td>
-                <td><span [class]="badge(t.status)">{{t.status}}</span></td>
-                <td>{{t.percentComplete ?? 0}}%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <ng-template #emptyTL><div class="muted">No timeline data loaded.</div></ng-template>
-      </section>
-    </ng-container>
+      <button class="btn primary"
+              (click)="onLoadTimeline()"
+              [disabled]="!timelineForm.scheduleId">
+        Load
+      </button>
+    </div>
+
+    <div *ngIf="timelineRows.length; else emptyTL" class="table-wrap">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>Task</th>
+            <th>Window</th>
+            <th>Unit</th>
+            <th>Status</th>
+            <th>% Complete</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of timelineRows">
+            <td><b>#{{t.id}}</b> {{t.name}}</td>
+            <td class="muted">
+              {{ t.plannedStart | date:'short' }} → {{ t.plannedEnd | date:'short' }}
+            </td>
+            <td>{{t.unitName || '-'}}</td>
+            <td><span [class]="badge(t.status)">{{t.status}}</span></td>
+            <td>
+              <div class="progress">
+                <div class="progress-bar"
+                     [style.width.%]="t.percentComplete ?? 0">
+                  {{ t.percentComplete ?? 0 }}%
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #emptyTL>
+      <div class="muted">No timeline data loaded.</div>
+    </ng-template>
+  </section>
+</ng-container>
+
+
 
     <!-- REPORTS VIEW -->
     <ng-container *ngIf="view==='reports'">
@@ -307,11 +349,11 @@
         <div class="form-grid">
           <label>From <input type="datetime-local" [(ngModel)]="reportForm.from"></label>
           <label>To <input type="datetime-local" [(ngModel)]="reportForm.to"></label>
-          <button (click)="onReport()">Run</button>
+          <button class="btn primary" (click)="onReport()">Run</button>
         </div>
 
         <div *ngIf="reportRows.length; else emptyRpt" class="table-wrap">
-          <table class="table">
+          <table class="modern-table">
             <thead><tr><th>ID</th><th>Name</th><th>Status</th><th>%</th><th>Updated</th></tr></thead>
             <tbody>
               <tr *ngFor="let r of reportRows">

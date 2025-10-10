@@ -212,18 +212,20 @@
         </div>
 
         <!-- Role -->
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Role<span class="text-danger">*</span></label>
-          <select formControlName="roleName" class="form-select"
-                  [ngClass]="{'is-invalid': form.get('roleName')?.touched && form.get('roleName')?.invalid}">
-            <option value="" disabled>Select Role</option>
-            <option value="ADMIN">Admin</option>
-            <option value="INVENTORY_MANAGER">Inventory Manager</option>
-            <option value="PRODUCTION_MANAGER">Production Manager</option>
-            <option value="PROCUREMENT_OFFICER">Procurement Officer</option>
-          </select>
-          <div class="invalid-feedback">Role is required.</div>
-        </div>
+        <!-- Role -->
+          <div class="col-md-6 mb-3 mt-md-4">
+            <label class="form-label fw-semibold">Role<span class="text-danger">*</span></label>
+            <select formControlName="roleName" class="form-select"
+                    [ngClass]="{'is-invalid': form.get('roleName')?.touched && form.get('roleName')?.invalid}">
+              <option value="" disabled>Select Role</option>
+              <option value="ADMIN">Admin</option>
+              <option value="INVENTORY_MANAGER">Inventory Manager</option>
+              <option value="PRODUCTION_MANAGER">Production Manager</option>
+              <option value="PROCUREMENT_OFFICER">Procurement Officer</option>
+            </select>
+            <div class="invalid-feedback">Role is required.</div>
+          </div>
+
 
         <!-- Address -->
         <label class="form-label fw-semibold">Address Details</label>
