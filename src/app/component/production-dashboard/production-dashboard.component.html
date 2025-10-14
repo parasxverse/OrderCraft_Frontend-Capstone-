@@ -221,29 +221,46 @@
     </ng-container>
 
     <!-- ASSIGN TASK VIEW -->
-    <ng-container *ngIf="view==='assign'">
-      <section class="surface">
-        <h3 class="panel-title">Assign Task</h3>
-        <div class="form-grid">
-          <label>
-          Task
-          <select [(ngModel)]="assignForm.taskId">
-            <option *ngFor="let t of plannedTasks" [ngValue]="t.id">
-              #{{t.id}} - {{t.name}} (Sched {{t.scheduleId}})
-            </option>
-          </select>
-        </label>
+    <!-- ASSIGN TASK VIEW -->
+<ng-container *ngIf="view==='assign'">
+  <section class="surface">
+  <h3 class="panel-title">Assign / Reassign Task</h3>
 
+  <div class="form-grid">
+    <label>
+      Task
+      <select [(ngModel)]="assignForm.taskId" (change)="onSelectAssignTask()">
+        <option *ngFor="let t of plannedTasks" [ngValue]="t.id">
+          #{{t.id}} - {{t.name}} ({{t.status}} · Sched {{t.scheduleId}})
+        </option>
+      </select>
+    </label>
 
-          <label>Unit <input [(ngModel)]="assignForm.unitName"></label>
-          <label>Machine <input [(ngModel)]="assignForm.machineCode"></label>
-          <label>Worker <input [(ngModel)]="assignForm.workerName"></label>
-          <label>Start <input type="datetime-local" [(ngModel)]="assignForm.startTime"></label>
-          <label>End <input type="datetime-local" [(ngModel)]="assignForm.endTime"></label>
-          <button class="btn primary" (click)="onAssignTask()">Assign</button>
-        </div>
-      </section>
+    <ng-container *ngIf="selectedTaskForAssign">
+      <div style="grid-column: 1 / -1; padding: 8px; background:#f9fafb; border-radius:8px;">
+        <b>Current Assignment:</b><br>
+        Unit: {{selectedTaskForAssign.unitName || '-'}} · 
+        Machine: {{selectedTaskForAssign.machineCode || '-'}} · 
+        Worker: {{selectedTaskForAssign.workerName || '-'}}
+      </div>
     </ng-container>
+
+    <label>New Unit <input [(ngModel)]="assignForm.unitName" placeholder="optional" /></label>
+    <label>Machine <input [(ngModel)]="assignForm.machineCode" placeholder="optional" /></label>
+    <label>Worker <input [(ngModel)]="assignForm.workerName" placeholder="optional" /></label>
+    <label>Start <input type="datetime-local" [(ngModel)]="assignForm.startTime" /></label>
+    <label>End <input type="datetime-local" [(ngModel)]="assignForm.endTime" /></label>
+
+    <button class="btn primary" (click)="onAssignTask()">Save Assignment</button>
+  </div>
+
+  <p class="muted small">
+    💡 You can reassign tasks before or during execution if the original unit or worker is unavailable.
+  </p>
+</section>
+
+</ng-container>
+
 
     <!-- PROGRESS VIEW -->
     <ng-container *ngIf="view==='progress'">
@@ -253,10 +270,11 @@
           <label>
           Task
           <select [(ngModel)]="progressForm.taskId">
-            <option *ngFor="let t of plannedTasks" [ngValue]="t.id">
-              #{{t.id}} - {{t.name}} (Sched {{t.scheduleId}})
+            <option *ngFor="let t of activeOrOngoingTasks" [ngValue]="t.id">
+              #{{t.id}} - {{t.name}} ({{t.status}} · Sched {{t.scheduleId}})
             </option>
           </select>
+
         </label>
 
           <label>Status <input [(ngModel)]="progressForm.status"></label>
@@ -268,10 +286,11 @@
           <label>
           Task
           <select [(ngModel)]="deadlineForm.taskId">
-            <option *ngFor="let t of plannedTasks" [ngValue]="t.id">
-              #{{t.id}} - {{t.name}} (Sched {{t.scheduleId}})
+            <option *ngFor="let t of allUpdatableTasks" [ngValue]="t.id">
+              #{{t.id}} - {{t.name}} ({{t.status}} · Sched {{t.scheduleId}})
             </option>
           </select>
+
         </label>
 
           <label>Deadline <input type="datetime-local" [(ngModel)]="deadlineForm.dueAt"></label>

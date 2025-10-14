@@ -78,7 +78,10 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
   units: ProductionUnit[] = [];
 
   tasks: ProductionTask[] = [];
-  plannedTasks: ProductionTask[] = []; 
+  plannedTasks: ProductionTask[] = [];
+  activeOrOngoingTasks: ProductionTask[] = [];
+  allUpdatableTasks: ProductionTask[] = [];
+
 
   createSched = { productId: 0, start: '', end: '', quantity: 0, unitName: '', categoryName: '' };
   selectedRequestId: number | null = null;
@@ -144,7 +147,7 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
       const delayed = isTaskDelayed(t);
       return { ...t, status: normalized, ...(delayed ? ({ derivedStatus: 'DELAYED' } as any) : {}) };
     });
-    this.recentTasks = list.sort((a, b) => (b.lastUpdated || '').localeCompare(a.lastUpdated || '')).slice(0, 10);
+    this.recentTasks = list.filter(t => ['PLANNED', 'IN_PROGRESS','DELAYED'].includes(S(t.status))) .sort((a, b) => (b.lastUpdated || '').localeCompare(a.lastUpdated || '')).slice(0, 10);
     const stat = (t: any) => S(t.derivedStatus || t.status || 'PLANNED');
     this.completedTasks = list.filter(t => stat(t) === 'DONE').length;
     this.delayedTasks = list.filter(t => stat(t) === 'DELAYED').length;
@@ -153,9 +156,27 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
   }
 
   private async loadTasks() {
-    this.tasks = await this.api.listTasks().catch(() => []);
-    this.plannedTasks = this.tasks.filter(t => (t.status || '').toUpperCase() === 'PLANNED');
-  }
+  this.tasks = await this.api.listTasks().catch(() => []);
+
+  // categorize by status
+  const status = (t: any) => (t.status || '').toUpperCase();
+
+  // For assignment — only tasks not yet started
+  this.plannedTasks = this.tasks.filter(t =>
+    ['PLANNED', 'RELEASED'].includes(status(t))
+  );
+
+  // For progress updates — only active or ongoing tasks
+  this.activeOrOngoingTasks = this.tasks.filter(t =>
+    ['IN_PROGRESS', 'QA', 'RELEASED', 'PLANNED'].includes(status(t))
+  );
+
+  // For deadlines — any active or delayed task
+  this.allUpdatableTasks = this.tasks.filter(t =>
+    ['PLANNED', 'IN_PROGRESS', 'QA', 'DELAYED'].includes(status(t))
+  );
+}
+
 
   /* ----------------- REQUEST HANDLING ----------------- */
   async onSelectRequest() {
@@ -210,41 +231,43 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
 
 
   async onCreateSchedule() {
-    try {
-      if (!this.selectedRequest) throw new Error('Select a request first');
+  try {
+    if (!this.selectedRequest) throw new Error('Select a request first');
+    if (!this.createSched.unitName) throw new Error('Select a production unit/belt');
 
-      const body = {
-        requestId: this.selectedRequest.id,
-        startDate: toIsoOrUndefined(this.createSched.start),
-        endDate: toIsoOrUndefined(this.createSched.end),
-        priority: 'NORMAL',
-        dueDate: toIsoOrUndefined(this.createSched.end),
-      };
+    const body = {
+      requestId: this.selectedRequest.id,
+      unitName: this.createSched.unitName,
+      startDate: toIsoOrUndefined(this.createSched.start),
+      endDate: toIsoOrUndefined(this.createSched.end),
+      priority: 'NORMAL',
+      dueDate: toIsoOrUndefined(this.createSched.end),
+    };
 
-      await this.api.createScheduleFromRequest(body);
-      this.ok('Schedule created');
+    await this.api.createScheduleFromRequest(body);
+    this.ok('✅ Schedule created and task auto-assigned!');
 
-      // ✅ Reload data after creation
-      await this.loadSchedules();
-      await this.loadRequests();
-      await this.loadTasks();
+    // reload everything
+    await this.loadSchedules();
+    await this.loadRequests();
+    await this.loadTasks();
 
-      // ✅ Reload belt loads
-      this.beltLoad = {};
-      for (const u of this.units) {
-        try {
-          const res = await this.api.getUnitLoad(u.unitName);
-          if (typeof res === 'number') this.beltLoad[u.unitName] = res;
-        } catch {}
-      }
+    // refresh belt loads
+    for (const u of this.units) {
+      const res = await this.api.getUnitLoad(u.unitName).catch(() => 0);
+      this.beltLoad[u.unitName] = res || 0;
+    }
 
-      // ✅ reload active schedules for this product
-      this.activeSchedules = this.schedules.filter(
-        s => s.productId === this.selectedRequest?.productId &&
-             (!s.endDate || new Date(s.endDate) > new Date())
-      );
-    } catch (e: any) { this.err(e); }
+    // refresh active schedules for product
+    this.activeSchedules = this.schedules.filter(
+      s =>
+        s.productId === this.selectedRequest?.productId &&
+        (!s.endDate || new Date(s.endDate) > new Date())
+    );
+  } catch (e: any) {
+    this.err(e);
   }
+}
 
   /* ----------------- TASK ACTIONS ----------------- */
   async onAssignTask() {
@@ -287,33 +310,56 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
 
 
   async onSetDeadline() {
-    try {
-      const dueIso = toIsoOrUndefined(this.deadlineForm.dueAt);
-      if (!dueIso) throw new Error('Choose a valid deadline');
-      const existing = await this.api.getTask(this.deadlineForm.taskId).catch(() => null);
-      if (existing?.plannedStart && Date.parse(dueIso) < Date.parse(existing.plannedStart)) {
-        this.ok('Deadline adjusted to not precede planned start');
-      }
-      await this.api.setDeadline(this.deadlineForm.taskId, dueIso);
-      this.ok(`Deadline set for task #${this.deadlineForm.taskId}`);
-      this.loadKpisAndLists();
-    } catch (e: any) { this.err(e); }
+  try {
+    const dueIso = toIsoOrUndefined(this.deadlineForm.dueAt);
+    if (!dueIso) throw new Error('Choose a valid deadline');
+
+    const existing = await this.api.getTask(this.deadlineForm.taskId).catch(() => null);
+    if (existing?.plannedStart && Date.parse(dueIso) < Date.parse(existing.plannedStart)) {
+      this.ok('Deadline adjusted to not precede planned start');
+    }
+
+    await this.api.setDeadline(this.deadlineForm.taskId, dueIso);
+    this.ok(`Deadline set for task #${this.deadlineForm.taskId}`);
+
+    // ✅ Refresh the dashboard and tasks immediately
+    await Promise.all([
+      this.loadKpisAndLists(),
+      this.loadTasks()
+    ]);
+  } catch (e: any) {
+    this.err(e);
   }
+}
+
 
   async onRecordProgress() {
-    try {
-      const existing = await this.api.getTask(this.progressForm.taskId).catch(() => null);
-      const from = existing?.status || '';
-      const to = this.progressForm.status;
-      const body: any = { percentComplete: clampPct(this.progressForm.percentComplete) };
-      body.status = coerceProdTransition(from, to);
-      if (S(body.status) === 'DONE') body.percentComplete = 100;
-      if (S(body.status) === 'QA' && (body.percentComplete || 0) < 90) body.percentComplete = 90;
-      await this.api.recordProgress(this.progressForm.taskId, body);
-      this.ok(`Progress updated for task #${this.progressForm.taskId}`);
-      this.loadKpisAndLists();
-    } catch (e: any) { this.err(e); }
+  try {
+    const existing = await this.api.getTask(this.progressForm.taskId).catch(() => null);
+    const from = existing?.status || '';
+    const to = this.progressForm.status;
+
+    const body: any = { percentComplete: clampPct(this.progressForm.percentComplete) };
+    body.status = coerceProdTransition(from, to);
+
+    if (S(body.status) === 'DONE') body.percentComplete = 100;
+    if (S(body.status) === 'QA' && (body.percentComplete || 0) < 90) body.percentComplete = 90;
+
+    await this.api.recordProgress(this.progressForm.taskId, body);
+
+    this.ok(`Progress updated for task #${this.progressForm.taskId}`);
+
+    // ✅ Refresh all dashboards automatically
+    await Promise.all([
+      this.loadKpisAndLists(),
+      this.loadTasks(),
+      this.loadSchedules()
+    ]);
+  } catch (e: any) {
+    this.err(e);
   }
+}
+
 
   async onLoadTimeline() {
     if (this.timelineForm.scheduleId == null) {
@@ -376,4 +422,17 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
       this.profileUser = me || null; this.profileImage = me?.profileImg ?? null;
     });
   }
+
+  selectedTaskForAssign?: ProductionTask | null = null;
+
+onSelectAssignTask() {
+  const t = this.tasks.find(x => x.id === this.assignForm.taskId);
+  this.selectedTaskForAssign = t || null;
+  if (t) {
+    this.assignForm.unitName = t.unitName || '';
+    this.assignForm.machineCode = t.machineCode || '';
+    this.assignForm.workerName = t.workerName || '';
+  }
+}
+
 }
