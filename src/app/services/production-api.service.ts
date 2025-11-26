@@ -119,6 +119,22 @@ export class ProductionApiService {
       )
     );
   }
+  // ✅ REPORT DOWNLOADS (PDF / EXCEL / CSV)
+downloadReportFile(format: 'pdf' | 'xlsx' | 'csv', from?: string, to?: string) {
+  const params: any = {};
+
+  if (from) params.from = from;
+  if (to) params.to = to;
+  params.format = format;
+
+  return firstValueFrom(
+    this.http.get(`${this.baseUrl}/api/reports/export`, {
+      params,
+      responseType: 'blob', // Important for binary files
+    })
+  );
+}
+
 
   // ---------- BOM & Shortages ----------
   getBom(productId: number) {
@@ -192,3 +208,4 @@ export function toIsoOrUndefined(v?: string): string | undefined {
   if (!v) return undefined;
   try { return new Date(v).toISOString(); } catch { return undefined; }
 }
+

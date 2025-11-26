@@ -1,20 +1,135 @@
-/* Keep dialog inside viewport */
-.modal-content{
-  max-height: calc(100vh - 2rem);
+/* ======================================================
+   GLOBAL TABLE + BUTTON IMPROVEMENTS
+   ====================================================== */
+table {
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+table thead th {
+  background: #f8f9fa;
+  font-weight: 600;
+}
+
+table tbody tr:hover {
+  background: #f1f7ff;
+  transition: 0.2s ease-in-out;
+}
+
+.btn-outline-primary:hover {
+  background: #0d6efd;
+  color: white;
+}
+
+.btn-outline-danger:hover {
+  background: #dc3545;
+  color: white;
+}
+
+.action-buttons {
   display: flex;
-  flex-direction: column;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
-/* Make only the body scroll, hide the scrollbar */
-.modal-body.scroll-y{
-  flex: 1 1 auto;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;          /* Firefox */
-}
-.modal-body.scroll-y::-webkit-scrollbar{
-  width: 0; height: 0;            /* Chrome/Safari/Edge */
+.btn-action-sm {
+  padding: 4px 8px !important;
+  font-size: 12px !important;
+  border-radius: 6px !important;
 }
 
-/* Optional: a little breathing room around the dialog */
-.modal.show .modal-dialog{ margin: 1rem auto; }
+/* ======================================================
+   CONTRACT TABLE — FIXED LAYOUT
+   ====================================================== */
+.contract-table {
+  table-layout: fixed !important;
+  width: 100%;
+}
+
+.contract-table th,
+.contract-table td {
+  padding: 8px;
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Column widths */
+.contract-table .col-file { width: 220px; }
+.contract-table .col-effective,
+.contract-table .col-expiry { width: 110px; }
+.contract-table .col-version { width: 70px; }
+.contract-table .col-uploaded { width: 120px; }
+.contract-table .col-role { width: 160px; }
+.contract-table .col-actions { width: 150px; }
+
+/* Inputs during edit mode */
+.contract-table input,
+.contract-table select {
+  width: 100%;
+  height: 32px;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+/* ======================================================
+   ACTION BUTTON SPACING (100% GUARANTEED WORKING)
+   Applies to both normal and edit mode
+   ====================================================== */
+
+/* Universal rules — applies regardless of Bootstrap classes */
+:host ::ng-deep td[class*="actions"],
+:host ::ng-deep td.text-end,
+:host ::ng-deep td.actions-cell {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 12px !important;     /* vertical spacing */
+  padding-right: 6px !important;
+}
+
+/* Button rows */
+:host ::ng-deep td[class*="actions"] .actions-row,
+:host ::ng-deep td.text-end .actions-row,
+:host ::ng-deep td.actions-cell .actions-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 12px !important;     /* horizontal spacing */
+}
+
+/* Buttons inside rows */
+:host ::ng-deep .actions-row .btn {
+  padding: 4px 12px !important;
+  font-size: 12px !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* ============================================================
+   FINAL FIX – ACTIONS COLUMN (Overrides Bootstrap Completely)
+   ============================================================ */
+
+:host ::ng-deep td.actions-cell {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 12px !important; /* vertical spacing between Save/Cancel */
+  padding-right: 6px !important;
+}
+
+:host ::ng-deep td.actions-cell .actions-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 12px !important; /* horizontal spacing between buttons */
+}
+
+:host ::ng-deep td.actions-cell .actions-row .btn {
+  padding: 4px 12px !important;   /* override Bootstrap btn-sm */
+  margin: 0 !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  line-height: 1.1 !important;
+}

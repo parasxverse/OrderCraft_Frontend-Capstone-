@@ -68,20 +68,55 @@
 
       <section class="surface two-col">
         <div class="panel">
-          <h3 class="panel-title">Recent Activity</h3>
-          <table class="modern-table">
-            <thead><tr><th>Task</th><th>Schedule</th><th>Window</th><th>Status</th><th>%</th></tr></thead>
-            <tbody>
-              <tr *ngFor="let t of recentTasks">
-                <td><b>#{{t.id}}</b> {{t.name}}</td>
-                <td>#{{t.scheduleId}}</td>
-                <td class="muted">{{t.plannedStart}} → {{t.plannedEnd}}</td>
-                <td><span [class]="badge(t.status)">{{t.status}}</span></td>
-                <td>{{t.percentComplete ?? 0}}%</td>
-              </tr>
-              <tr *ngIf="!recentTasks.length"><td colspan="5" class="muted">No recent activity</td></tr>
-            </tbody>
-          </table>
+          <div class="panel-header flex-between">
+  <h3 class="panel-title">Recent Activity</h3>
+
+  <!-- 🔍 Filters -->
+  <div class="filters flex gap-2">
+    <select [(ngModel)]="recentStatus" class="form-select small">
+      <option value="ALL">All</option>
+      <option *ngFor="let s of ['PLANNED','IN_PROGRESS','QA','DONE','DELAYED']" [value]="s">
+        {{ s }}
+      </option>
+    </select>
+
+    <div class="search-box flex items-center">
+      <input
+        type="text"
+        [(ngModel)]="recentSearch"
+        placeholder="Search task, schedule, or status..."
+        class="form-input small"
+      />
+      <button *ngIf="recentSearch" class="clear-btn" (click)="recentSearch=''">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🔄 Filtered table -->
+<table class="modern-table">
+  <thead>
+    <tr>
+      <th>Task</th>
+      <th>Schedule</th>
+      <th>Window</th>
+      <th>Status</th>
+      <th>%</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let t of filteredRecentTasks">
+      <td><b>#{{t.id}}</b> {{t.name}}</td>
+      <td>#{{t.scheduleId}}</td>
+      <td class="muted">{{t.plannedStart}} → {{t.plannedEnd}}</td>
+      <td><span [class]="badge(t.status)">{{t.status}}</span></td>
+      <td>{{t.percentComplete ?? 0}}%</td>
+    </tr>
+    <tr *ngIf="!filteredRecentTasks.length">
+      <td colspan="5" class="muted">No matching tasks found</td>
+    </tr>
+  </tbody>
+</table>
+
         </div>
 
         <div class="panel">
@@ -265,7 +300,7 @@
     <!-- PROGRESS VIEW -->
     <ng-container *ngIf="view==='progress'">
       <section class="surface">
-        <h3 class="panel-title">Track Production / Update</h3>
+        <h3 class="panel-title">Update Production Status</h3>
         <div class="form-grid">
           <label>
           Task
@@ -281,7 +316,7 @@
           <label>% Complete <input type="number" [(ngModel)]="progressForm.percentComplete"></label>
           <button class="btn primary" (click)="onRecordProgress()">Save Progress</button>
         </div>
-
+         <h3 class="panel-title">Set Deadline</h3>
         <div class="form-grid" style="margin-top:12px;">
           <label>
           Task
@@ -366,10 +401,26 @@
       <section class="surface">
         <h3 class="panel-title">Production Report</h3>
         <div class="form-grid">
-          <label>From <input type="datetime-local" [(ngModel)]="reportForm.from"></label>
-          <label>To <input type="datetime-local" [(ngModel)]="reportForm.to"></label>
-          <button class="btn primary" (click)="onReport()">Run</button>
-        </div>
+  <label>From <input type="datetime-local" [(ngModel)]="reportForm.from"></label>
+  <label>To <input type="datetime-local" [(ngModel)]="reportForm.to"></label>
+
+  <div class="flex gap-2">
+    <button class="btn primary" (click)="onReport()">Run</button>
+
+    <button class="btn success" (click)="downloadReport('csv')" [disabled]="!reportRows.length">
+      <i class="bi bi-filetype-csv"></i> CSV
+    </button>
+
+    <button class="btn warning" (click)="downloadReport('xlsx')" [disabled]="!reportRows.length">
+      <i class="bi bi-file-earmark-excel"></i> Excel
+    </button>
+
+    <button class="btn danger" (click)="downloadReport('pdf')" [disabled]="!reportRows.length">
+      <i class="bi bi-file-earmark-pdf"></i> PDF
+    </button>
+  </div>
+</div>
+
 
         <div *ngIf="reportRows.length; else emptyRpt" class="table-wrap">
           <table class="modern-table">

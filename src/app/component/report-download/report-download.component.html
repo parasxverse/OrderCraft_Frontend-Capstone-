@@ -47,22 +47,16 @@
     </div>
   </div>
 
-  <div class="d-flex gap-2">
+  <div class="download-buttons mt-2">
 
-    <button class="btn btn-outline-danger me-3" (click)="downloadReport('pdf')">
+  <button class="btn btn-outline-danger" (click)="downloadReport('pdf')">
     📄 Download PDF
   </button>
+
   <button class="btn btn-outline-success" (click)="downloadReport('excel')">
     📊 Download Excel
   </button>
-    <!-- <button class="btn btn-outline-primary" (click)="downloadReport('pdf')">
-      ⬇ Download PDF (with filters)
-    </button>
-    <button class="btn btn-outline-success" (click)="downloadReport('excel')">
-      ⬇ Download Excel (with filters)
-    </button> -->
-    <!-- <button class="btn btn-outline-secondary" (click)="clearFilters()">
-      ❌ Clear
-    </button> -->
-  </div>
+
+</div>
+
 </div>

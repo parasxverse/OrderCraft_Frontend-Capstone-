@@ -1,42 +1,21 @@
 <!-- supplier-management.component.html -->
 
-<!-- Optional: modal styles scoped to this template -->
-<style>
-  /* Keep dialog within viewport and make only the body scroll */
-  .modal-dialog.modal-dialog-scrollable {
-    margin: 1rem auto;
-    max-height: calc(100vh - 2rem);
-    display: flex;
-  }
-  .modal-dialog-scrollable .modal-content {
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-  }
-  .modal-dialog-scrollable .modal-body {
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;              /* Firefox: hide scrollbar */
-  }
-  .modal-dialog-scrollable .modal-body::-webkit-scrollbar {
-    width: 0; height: 0;                /* WebKit: hide scrollbar */
-  }
-</style>
-
 <div class="container mt-4">
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Suppliers</h2>
     <button class="btn btn-primary" (click)="openNewSupplier()">➕ New Supplier</button>
   </div>
 
-  <!-- Live Search -->
+  <!-- Search -->
   <div class="input-group mb-3">
-    <input type="text"
-           class="form-control"
-           placeholder="Search suppliers..."
-           [(ngModel)]="search"
-           (ngModelChange)="onSearchChange($event)">
-    <button class="btn btn-outline-dark ms-4" (click)="search=''; loadSuppliers()">Clear</button>
+    <input
+      type="text"
+      class="form-control"
+      placeholder="Search suppliers..."
+      [(ngModel)]="search"
+      (ngModelChange)="onSearchChange($event)"
+    />
+    <button class="btn btn-outline-dark ms-2" (click)="search = ''; loadSuppliers()">Clear</button>
   </div>
 
   <!-- Supplier Table -->
@@ -49,7 +28,7 @@
         <th>Email</th>
         <th>Contact Person</th>
         <th>Address</th>
-        <th class="text-end">Actions</th>
+        <th class="actions-header text-end">Actions</th>
       </tr>
     </thead>
     <tbody>
@@ -59,20 +38,27 @@
         <td>{{ s.phone || '—' }}</td>
         <td>{{ s.email || '—' }}</td>
         <td>{{ s.contactPerson || '—' }}</td>
+
         <td>
-          {{ s.address?.street || '' }},
-          {{ s.address?.city || '' }},
-          {{ s.address?.state || '' }},
-          {{ s.address?.country || '' }},
-          {{ s.address?.postalCode || '' }}
+          {{ s.address?.street }},
+          {{ s.address?.city }},
+          {{ s.address?.state }},
+          {{ s.address?.country }},
+          {{ s.address?.postalCode }}
         </td>
-        <td class="text-end text-nowrap">
-          <div class="d-inline-flex align-items-center gap-2">
-            <button class="btn btn-sm btn-outline-primary" (click)="openEditSupplier(s)">✏️ Edit</button>
-            <button class="btn btn-sm btn-outline-danger"  (click)="deleteSupplier(s.id)">🗑 Delete</button>
+
+        <td class="text-end">
+          <div class="action-buttons">
+            <button class="btn btn-outline-primary btn-action-sm" (click)="openEditSupplier(s)">
+              ✏️
+            </button>
+            <button class="btn btn-outline-danger btn-action-sm" (click)="deleteSupplier(s.id)">
+              🗑
+            </button>
           </div>
         </td>
       </tr>
+
       <tr *ngIf="!suppliers.length">
         <td colspan="7" class="text-center text-muted">No suppliers found.</td>
       </tr>
@@ -80,131 +66,891 @@
   </table>
 
   <!-- Pagination -->
-  <div class="d-flex justify-content-between align-items-center" *ngIf="suppliers.length">
-    <button class="btn btn-outline-secondary btn-sm" (click)="prevPage()" [disabled]="page===0">‹ Prev</button>
-    <span>Page {{ page+1 }} of {{ totalPages }} • {{ totalItems }} total</span>
-    <button class="btn btn-outline-secondary btn-sm" (click)="nextPage()" [disabled]="page+1 >= totalPages">Next ›</button>
+  <div class="d-flex justify-content-between" *ngIf="suppliers.length">
+    <button class="btn btn-outline-secondary btn-sm" (click)="prevPage()" [disabled]="page === 0">
+      ‹ Prev
+    </button>
+    <span>Page {{ page + 1 }} of {{ totalPages }}</span>
+    <button
+      class="btn btn-outline-secondary btn-sm"
+      (click)="nextPage()"
+      [disabled]="page + 1 >= totalPages"
+    >
+      Next ›
+    </button>
   </div>
 </div>
 
 <!-- Supplier Modal -->
-<div class="modal fade show d-block" tabindex="-1" *ngIf="showModal" style="background: rgba(0,0,0,0.5)">
-  <!-- 👇 added modal-dialog-scrollable -->
-  <div class="modal-dialog modal-lg modal-dialog-scrollable">
-    <div class="modal-content shadow-lg rounded-3">
-
+<div
+  class="modal fade show d-block"
+  tabindex="-1"
+  *ngIf="showModal"
+  style="background: rgba(0, 0, 0, 0.5)"
+>
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
       <!-- Header -->
       <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title">
-          <i class="bi bi-building"></i>
-          {{ editMode ? 'Edit Supplier' : 'New Supplier' }}
-        </h5>
-        <button type="button" class="btn-close btn-close-white" (click)="showModal=false"></button>
+        <h5 class="modal-title">{{ editMode ? 'Edit Supplier' : 'New Supplier' }}</h5>
+        <button class="btn-close btn-close-white" (click)="showModal = false"></button>
       </div>
 
-      <!-- Body (scrolls) -->
+      <!-- Tabs -->
+      <div class="modal-header tabs">
+        <button
+          class="btn me-2"
+          [class.active]="activeTab === 'details'"
+          (click)="activeTab = 'details'"
+        >
+          Details
+        </button>
+
+        <button
+          class="btn me-2"
+          [class.active]="activeTab === 'contacts'"
+          (click)="activeTab = 'contacts'"
+        >
+          Contacts
+        </button>
+
+        <button
+          class="btn me-2"
+          [class.active]="activeTab === 'performance'"
+          (click)="activeTab = 'performance'"
+        >
+          Performance
+        </button>
+
+        <button
+          class="btn me-2"
+          [class.active]="activeTab === 'payments'"
+          (click)="activeTab = 'payments'"
+        >
+          Payments
+        </button>
+
+        <button
+          class="btn"
+          [class.active]="activeTab === 'contracts'"
+          (click)="activeTab = 'contracts'"
+        >
+          Contracts
+        </button>
+      </div>
+
+      <!-- TAB CONTENT -->
       <div class="modal-body">
-        <form #supplierForm="ngForm" novalidate>
-
-          <!-- Name -->
-          <div class="mb-3">
-            <label class="form-label">
-              Name <span class="text-danger">*</span>
-            </label>
-            <input class="form-control"
-                   [(ngModel)]="currentSupplier.name"
-                   name="name"
-                   required
-                   minlength="3"
-                   #name="ngModel" />
-            <div *ngIf="name.invalid && (name.dirty || name.touched)" class="text-danger small">
-              <div *ngIf="name.errors?.['required']">Name is required.</div>
-              <div *ngIf="name.errors?.['minlength']">Minimum 3 characters.</div>
+        <!-- DETAILS TAB -->
+        <div *ngIf="activeTab === 'details'">
+          <form #supplierForm="ngForm">
+            <!-- NAME -->
+            <div class="mb-3">
+              <label>Name *</label>
+              <input
+                class="form-control"
+                [(ngModel)]="currentSupplier.name"
+                name="name"
+                required
+                minlength="3"
+                maxlength="100"
+                #name="ngModel"
+              />
+              <div class="text-danger small" *ngIf="name.invalid && (name.dirty || name.touched)">
+                <div *ngIf="name.errors?.['required']">Name is required.</div>
+                <div *ngIf="name.errors?.['minlength']">Name must be at least 3 characters.</div>
+              </div>
             </div>
-          </div>
 
-          <!-- Phone -->
-          <div class="mb-3">
-            <label class="form-label">Phone<span class="text-danger">*</span></label>
-            <input class="form-control"
-                   [(ngModel)]="currentSupplier.phone"
-                   name="phone"
-                   pattern="^[0-9]{10}$"
-                   #phone="ngModel" />
-            <div *ngIf="phone.invalid && (phone.dirty || phone.touched)" class="text-danger small">
-              <div *ngIf="phone.errors?.['pattern']">Enter valid 10-digit phone number.</div>
+            <div class="row">
+              <!-- PHONE -->
+              <div class="col-md-6 mb-3">
+                <label>Phone *</label>
+                <input
+                  class="form-control"
+                  [(ngModel)]="currentSupplier.phone"
+                  name="phone"
+                  required
+                  pattern="^[6-9][0-9]{9}$"
+                  #phone="ngModel"
+                />
+                <div class="text-danger small" *ngIf="phone.invalid && (phone.dirty || phone.touched)">
+                  <div *ngIf="phone.errors?.['required']">Phone number is required.</div>
+                  <div *ngIf="phone.errors?.['pattern']">
+                    Enter a valid 10-digit Indian mobile number (starts with 6–9).
+                  </div>
+                </div>
+              </div>
+
+              <!-- EMAIL -->
+              <div class="col-md-6 mb-3">
+                <label>Email *</label>
+                <input
+                  type="email"
+                  class="form-control"
+                  [(ngModel)]="currentSupplier.email"
+                  name="email"
+                  required
+                  email
+                  #email="ngModel"
+                />
+                <div class="text-danger small" *ngIf="email.invalid && (email.dirty || email.touched)">
+                  <div *ngIf="email.errors?.['required']">Email is required.</div>
+                  <div *ngIf="email.errors?.['email']">Enter a valid email address.</div>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <!-- Email -->
-          <div class="mb-3">
-            <label class="form-label">Email<span class="text-danger">*</span></label>
-            <input class="form-control" [(ngModel)]="currentSupplier.email" name="email"
-                   pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" #email="ngModel"/>
-            <div *ngIf="email.invalid && (email.dirty || email.touched)" class="text-danger small">
-              <div *ngIf="email.errors?.['pattern']">
-                Please enter a valid email address 
+            <!-- CONTACT PERSON -->
+            <div class="mb-3">
+              <label>Contact Person *</label>
+              <input
+                class="form-control"
+                [(ngModel)]="currentSupplier.contactPerson"
+                name="contactPerson"
+                required
+                #contactPerson="ngModel"
+              />
+              <div
+                class="text-danger small"
+                *ngIf="contactPerson.invalid && (contactPerson.dirty || contactPerson.touched)"
+              >
+                <div *ngIf="contactPerson.errors?.['required']">
+                  Contact person name is required.
+                </div>
+              </div>
+            </div>
+
+            <hr />
+            <h5 class="text-secondary">Address</h5>
+
+            <div class="row">
+              <!-- STREET -->
+              <div class="col-md-6 mb-3">
+                <label>Street *</label>
+                <input
+                  class="form-control"
+                  [(ngModel)]="currentSupplier.address!.street"
+                  name="street"
+                  required
+                  #street="ngModel"
+                />
+                <div class="text-danger small" *ngIf="street.invalid && (street.dirty || street.touched)">
+                  <div *ngIf="street.errors?.['required']">Street is required.</div>
+                </div>
+              </div>
+
+              <!-- CITY -->
+              <div class="col-md-6 mb-3">
+                <label>City *</label>
+                <input
+                  class="form-control"
+                  [(ngModel)]="currentSupplier.address!.city"
+                  name="city"
+                  required
+                  #city="ngModel"
+                />
+                <div class="text-danger small" *ngIf="city.invalid && (city.dirty || city.touched)">
+                  <div *ngIf="city.errors?.['required']">City is required.</div>
+                </div>
+              </div>
+
+              <!-- STATE -->
+              <div class="col-md-6 mb-3">
+                <label>State *</label>
+                <input
+                  class="form-control"
+                  [(ngModel)]="currentSupplier.address!.state"
+                  name="state"
+                  required
+                  #state="ngModel"
+                />
+                <div class="text-danger small" *ngIf="state.invalid && (state.dirty || state.touched)">
+                  <div *ngIf="state.errors?.['required']">State is required.</div>
+                </div>
+              </div>
+
+              <!-- COUNTRY -->
+              <div class="col-md-6 mb-3">
+                <label>Country *</label>
+                <input
+                  class="form-control"
+                  [(ngModel)]="currentSupplier.address!.country"
+                  name="country"
+                  required
+                  #country="ngModel"
+                />
+                <div class="text-danger small" *ngIf="country.invalid && (country.dirty || country.touched)">
+                  <div *ngIf="country.errors?.['required']">Country is required.</div>
+                </div>
+              </div>
+
+              <!-- POSTAL CODE -->
+              <div class="col-md-6 mb-3">
+                <label>Postal Code *</label>
+                <input
+                  class="form-control"
+                  [(ngModel)]="currentSupplier.address!.postalCode"
+                  name="postalCode"
+                  required
+                  pattern="^[0-9]{6}$"
+                  #postalCode="ngModel"
+                />
+                <div
+                  class="text-danger small"
+                  *ngIf="postalCode.invalid && (postalCode.dirty || postalCode.touched)"
+                >
+                  <div *ngIf="postalCode.errors?.['required']">
+                    Postal code is required.
+                  </div>
+                  <div *ngIf="postalCode.errors?.['pattern']">
+                    Enter a valid 6-digit Indian PIN code.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- CONTACT TAB -->
+        <div *ngIf="activeTab === 'contacts'">
+          <h5>Add Contact</h5>
+
+          <div class="row">
+            <div class="col-md-4 mb-2">
+              <input
+                class="form-control"
+                placeholder="Name *"
+                [(ngModel)]="newContact.name"
+                name="cname"
+                required
+                #cname="ngModel"
+              />
+              <div class="text-danger small" *ngIf="cname.invalid && (cname.dirty || cname.touched)">
+                Name is required.
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <input
+                class="form-control"
+                placeholder="Role *"
+                [(ngModel)]="newContact.role"
+                name="crole"
+                required
+                #crole="ngModel"
+              />
+              <div class="text-danger small" *ngIf="crole.invalid && (crole.dirty || crole.touched)">
+                Role is required.
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <input
+                class="form-control"
+                placeholder="Phone *"
+                [(ngModel)]="newContact.phone"
+                name="cphone"
+                required
+                pattern="^[6-9][0-9]{9}$"
+                #cphone="ngModel"
+              />
+              <div class="text-danger small" *ngIf="cphone.invalid && (cphone.dirty || cphone.touched)">
+                <div *ngIf="cphone.errors?.['required']">Phone is required.</div>
+                <div *ngIf="cphone.errors?.['pattern']">
+                  Enter a valid 10-digit Indian mobile number.
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 mb-2">
+              <input
+                class="form-control"
+                placeholder="Email *"
+                [(ngModel)]="newContact.email"
+                name="cemail"
+                type="email"
+                required
+                email
+                #cemail="ngModel"
+              />
+              <div class="text-danger small" *ngIf="cemail.invalid && (cemail.dirty || cemail.touched)">
+                <div *ngIf="cemail.errors?.['required']">Email is required.</div>
+                <div *ngIf="cemail.errors?.['email']">Enter a valid email.</div>
+              </div>
+            </div>
+            <div class="col-md-6 mb-2">
+              <input
+                class="form-control"
+                placeholder="Preferences *"
+                [(ngModel)]="newContact.preferences"
+                name="cpref"
+                required
+                #cpref="ngModel"
+              />
+              <div class="text-danger small" *ngIf="cpref.invalid && (cpref.dirty || cpref.touched)">
+                Preferences are required.
               </div>
             </div>
           </div>
 
-          <!-- Contact Person -->
-          <div class="mb-3">
-            <label class="form-label">Contact Person<span class="text-danger">*</span></label>
-            <input class="form-control"
-                   [(ngModel)]="currentSupplier.contactPerson"
-                   name="contactPerson" />
+          <button class="btn btn-success btn-sm mt-2" (click)="addContact()">
+            Add Contact
+          </button>
+
+          <hr />
+
+          <h5>Contact List</h5>
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Preferences</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of contacts">
+                <td>{{ c.name }}</td>
+                <td>{{ c.role }}</td>
+                <td>{{ c.email }}</td>
+                <td>{{ c.phone }}</td>
+                <td>{{ c.preferences }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- PERFORMANCE TAB -->
+        <div *ngIf="activeTab === 'performance'">
+          <h5>Add Performance Record</h5>
+
+          <div class="row">
+            <div class="col-md-4 mb-2">
+              <label>On-Time Delivery % *</label>
+              <input
+                type="number"
+                class="form-control"
+                [(ngModel)]="newPerformance.onTimeDeliveryPercent"
+                name="p1"
+                required
+                min="0"
+                max="100"
+                #p1="ngModel"
+              />
+              <div class="text-danger small" *ngIf="p1.invalid && (p1.dirty || p1.touched)">
+                <div *ngIf="p1.errors?.['required']">On-time delivery % is required.</div>
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <label>Defect Rate *</label>
+              <input
+                type="number"
+                class="form-control"
+                [(ngModel)]="newPerformance.defectRate"
+                name="p2"
+                required
+                min="0"
+                #p2="ngModel"
+              />
+              <div class="text-danger small" *ngIf="p2.invalid && (p2.dirty || p2.touched)">
+                <div *ngIf="p2.errors?.['required']">Defect rate is required.</div>
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <label>Avg Lead Time (days) *</label>
+              <input
+                type="number"
+                class="form-control"
+                [(ngModel)]="newPerformance.averageLeadTime"
+                name="p3"
+                required
+                min="0"
+                #p3="ngModel"
+              />
+              <div class="text-danger small" *ngIf="p3.invalid && (p3.dirty || p3.touched)">
+                <div *ngIf="p3.errors?.['required']">Average lead time is required.</div>
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <label>Rating (1–5) *</label>
+              <input
+                type="number"
+                class="form-control"
+                [(ngModel)]="newPerformance.rating"
+                name="p4"
+                required
+                min="1"
+                max="5"
+                #p4="ngModel"
+              />
+              <div class="text-danger small" *ngIf="p4.invalid && (p4.dirty || p4.touched)">
+                <div *ngIf="p4.errors?.['required']">Rating is required.</div>
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <label>Period Start *</label>
+              <input
+                type="date"
+                class="form-control"
+                [(ngModel)]="newPerformance.periodStart"
+                name="p5"
+                required
+                #p5="ngModel"
+              />
+              <div class="text-danger small" *ngIf="p5.invalid && (p5.dirty || p5.touched)">
+                <div *ngIf="p5.errors?.['required']">Period start is required.</div>
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <label>Period End *</label>
+              <input
+                type="date"
+                class="form-control"
+                [(ngModel)]="newPerformance.periodEnd"
+                name="p6"
+                required
+                #p6="ngModel"
+              />
+              <div class="text-danger small" *ngIf="p6.invalid && (p6.dirty || p6.touched)">
+                <div *ngIf="p6.errors?.['required']">Period end is required.</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-success btn-sm" (click)="addPerformance()">
+            Add Performance
+          </button>
+
+          <hr />
+
+          <h5>Performance History</h5>
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th>Delivery %</th>
+                <th>Defects</th>
+                <th>Lead Time</th>
+                <th>Rating</th>
+                <th>Period</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of performances">
+                <td>{{ p.onTimeDeliveryPercent }}%</td>
+                <td>{{ p.defectRate }}</td>
+                <td>{{ p.averageLeadTime }}</td>
+                <td>{{ p.rating }}</td>
+                <td>{{ p.periodStart }} → {{ p.periodEnd }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- PAYMENTS TAB -->
+        <div *ngIf="activeTab === 'payments'">
+          <h5>Add Payment</h5>
+
+          <div class="row">
+            <div class="col-md-4 mb-2">
+              <input
+                class="form-control"
+                placeholder="Order ID *"
+                [(ngModel)]="newPayment.orderId"
+                name="pm1"
+                required
+                #pm1="ngModel"
+              />
+              <div class="text-danger small" *ngIf="pm1.invalid && (pm1.dirty || pm1.touched)">
+                Order ID is required.
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <input
+                class="form-control"
+                placeholder="Invoice ID *"
+                [(ngModel)]="newPayment.invoiceId"
+                name="pm2"
+                required
+                #pm2="ngModel"
+              />
+              <div class="text-danger small" *ngIf="pm2.invalid && (pm2.dirty || pm2.touched)">
+                Invoice ID is required.
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <input
+                type="number"
+                class="form-control"
+                placeholder="Amount *"
+                [(ngModel)]="newPayment.amount"
+                name="pm3"
+                required
+                min="0.01"
+                #pm3="ngModel"
+              />
+              <div class="text-danger small" *ngIf="pm3.invalid && (pm3.dirty || pm3.touched)">
+                <div *ngIf="pm3.errors?.['required']">Amount is required.</div>
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <input
+                type="date"
+                class="form-control"
+                [(ngModel)]="newPayment.paymentDate"
+                name="pm4"
+                required
+                #pm4="ngModel"
+              />
+              <div class="text-danger small" *ngIf="pm4.invalid && (pm4.dirty || pm4.touched)">
+                Payment date is required.
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <input
+                class="form-control"
+                placeholder="Mode *"
+                [(ngModel)]="newPayment.paymentMode"
+                name="pm5"
+                required
+                #pm5="ngModel"
+              />
+              <div class="text-danger small" *ngIf="pm5.invalid && (pm5.dirty || pm5.touched)">
+                Payment mode is required.
+              </div>
+            </div>
+            <div class="col-md-4 mb-2">
+              <input
+                class="form-control"
+                placeholder="Status *"
+                [(ngModel)]="newPayment.status"
+                name="pm6"
+                required
+                #pm6="ngModel"
+              />
+              <div class="text-danger small" *ngIf="pm6.invalid && (pm6.dirty || pm6.touched)">
+                Payment status is required.
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-success btn-sm" (click)="addPayment()">
+            Add Payment
+          </button>
+
+          <hr />
+
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Invoice</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th>Mode</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of payments">
+                <td>{{ p.orderId }}</td>
+                <td>{{ p.invoiceId }}</td>
+                <td>{{ p.amount }}</td>
+                <td>{{ p.paymentDate }}</td>
+                <td>{{ p.paymentMode }}</td>
+                <td>{{ p.status }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- CONTRACTS TAB -->
+        <div *ngIf="activeTab === 'contracts'">
+          <h5>Upload Contract</h5>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <input type="file" class="form-control" (change)="onContractFileSelect($event)" />
+            </div>
+            <div class="col-md-3">
+              <input
+                type="date"
+                class="form-control"
+                [(ngModel)]="contractEffectiveDate"
+                name="contractEffectiveDate"
+                required
+              />
+            </div>
+            <div class="col-md-3">
+              <input
+                type="date"
+                class="form-control"
+                [(ngModel)]="contractExpiryDate"
+                name="contractExpiryDate"
+                required
+              />
+            </div>
+            <div class="col-md-2 d-grid">
+              <button
+                class="btn btn-success btn-sm"
+                (click)="uploadContract()"
+                [disabled]="!canManageContracts"
+              >
+                Upload
+              </button>
+            </div>
+          </div>
+
+          <!-- contract search -->
+          <div class="row mb-2">
+            <div class="col-md-4">
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                placeholder="Search contracts (file / user / role)..."
+                [(ngModel)]="contractSearch"
+                name="contractSearch"
+              />
+            </div>
           </div>
 
           <hr />
 
-          <!-- Address -->
-          <h6 class="text-secondary">Address Details</h6>
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Street<span class="text-danger">*</span></label>
-              <input class="form-control" [(ngModel)]="currentSupplier.address!.street" name="street" />
-            </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label">City<span class="text-danger">*</span></label>
-              <input class="form-control" [(ngModel)]="currentSupplier.address!.city" name="city" />
-            </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label">State<span class="text-danger">*</span></label>
-              <input class="form-control" [(ngModel)]="currentSupplier.address!.state" name="state" />
-            </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Country<span class="text-danger">*</span></label>
-              <input class="form-control" [(ngModel)]="currentSupplier.address!.country" name="country" />
-            </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Postal Code<span class="text-danger">*</span></label>
-              <input class="form-control"
-                     [(ngModel)]="currentSupplier.address!.postalCode"
-                     name="postalCode"
-                     pattern="^[0-9]{5,6}$"
-                     #postalCode="ngModel" />
-              <div *ngIf="postalCode.invalid && (postalCode.dirty || postalCode.touched)" class="text-danger small">
-                <div *ngIf="postalCode.errors?.['pattern']">Enter valid postal code (5-6 digits).</div>
-              </div>
-            </div>
-          </div>
-        </form>
+          <h5>Contracts</h5>
+
+          <table class="table table-sm table-bordered contract-table">
+            <colgroup>
+              <col class="col-file" />
+              <col class="col-effective" />
+              <col class="col-expiry" />
+              <col class="col-version" />
+              <col class="col-uploaded" />
+              <col class="col-role" />
+              <col class="col-actions" />
+            </colgroup>
+
+            <thead>
+              <tr>
+                <th class="sortable" (click)="changeContractSort('file')">
+                  File
+                  <span class="arrow" *ngIf="contractSortField === 'file'">
+                    {{ contractSortDir === 'asc' ? '↑' : '↓' }}
+                  </span>
+                </th>
+                <th class="sortable" (click)="changeContractSort('effective')">
+                  Effective
+                  <span class="arrow" *ngIf="contractSortField === 'effective'">
+                    {{ contractSortDir === 'asc' ? '↑' : '↓' }}
+                  </span>
+                </th>
+                <th class="sortable" (click)="changeContractSort('expiry')">
+                  Expiry
+                  <span class="arrow" *ngIf="contractSortField === 'expiry'">
+                    {{ contractSortDir === 'asc' ? '↑' : '↓' }}
+                  </span>
+                </th>
+                <th class="sortable" (click)="changeContractSort('version')">
+                  Version
+                  <span class="arrow" *ngIf="contractSortField === 'version'">
+                    {{ contractSortDir === 'asc' ? '↑' : '↓' }}
+                  </span>
+                </th>
+                <th>Uploaded By</th>
+                <th>Access Role</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of filteredContracts" [ngClass]="getContractRowClass(c)">
+                <!-- FILE CELL -->
+                <td>
+                  <div class="file-cell">
+                    <a [href]="c.fileUrl" target="_blank">
+                      {{ c.fileUrl?.split('/')?.pop() || 'No File' }}
+                    </a>
+
+                    <span class="badge bg-danger ms-1" *ngIf="isPdf(c.fileUrl)">PDF</span>
+                    <span class="badge bg-info text-dark ms-1" *ngIf="isDocx(c.fileUrl)">DOCX</span>
+                    <span class="badge bg-dark ms-1" *ngIf="isLatestVersion(c)">Latest</span>
+                  </div>
+                  <div class="mt-1">
+                    <span [ngClass]="getContractStatusBadgeClass(c)">
+                      {{ getContractStatusLabel(c) }}
+                    </span>
+                  </div>
+                </td>
+
+                <!-- EFFECTIVE -->
+                <td>
+                  <span *ngIf="!isEditing(c)">
+                    {{ c.effectiveDate || '—' }}
+                  </span>
+                  <input
+                    *ngIf="isEditing(c)"
+                    type="date"
+                    class="form-control form-control-sm"
+                    [(ngModel)]="editingContract.effectiveDate"
+                    [name]="'editEff' + c.id"
+                  />
+                </td>
+
+                <!-- EXPIRY -->
+                <td>
+                  <span *ngIf="!isEditing(c)">
+                    {{ c.expiryDate || '—' }}
+                  </span>
+                  <input
+                    *ngIf="isEditing(c)"
+                    type="date"
+                    class="form-control form-control-sm"
+                    [(ngModel)]="editingContract.expiryDate"
+                    [name]="'editExp' + c.id"
+                  />
+                </td>
+
+                <!-- VERSION -->
+                <td>
+                  <span *ngIf="!isEditing(c)">
+                    {{ c.version || '—' }}
+                  </span>
+                  <input
+                    *ngIf="isEditing(c)"
+                    type="number"
+                    class="form-control form-control-sm"
+                    [(ngModel)]="editingContract.version"
+                    [name]="'editVer' + c.id"
+                  />
+                </td>
+
+                <!-- UPLOADED BY -->
+                <td>{{ c.uploadedBy || '—' }}</td>
+
+                <!-- ACCESS ROLE -->
+                <td>
+                  <span *ngIf="!isEditing(c)">
+                    {{ c.accessRole || '—' }}
+                  </span>
+                  <select
+                    *ngIf="isEditing(c)"
+                    class="form-select form-select-sm"
+                    [(ngModel)]="editingContract.accessRole"
+                    [name]="'editRole' + c.id"
+                  >
+                    <option *ngFor="let r of accessRoles" [ngValue]="r">
+                      {{ r }}
+                    </option>
+                  </select>
+                </td>
+
+                <!-- ACTIONS -->
+                <td class="actions-cell">
+                  <!-- Normal mode -->
+                  <ng-container *ngIf="!isEditing(c); else editActions">
+                    <div class="actions-row d-flex" style="gap: 8px;">
+                      <button
+                        class="btn btn-outline-secondary btn-sm"
+                        (click)="openContractPreview(c)"
+                      >
+                        Preview
+                      </button>
+                      <button
+                        class="btn btn-outline-primary btn-sm"
+                        (click)="startEditContract(c)"
+                        *ngIf="canManageContracts"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        class="btn btn-outline-danger btn-sm"
+                        (click)="deleteContract(c)"
+                        *ngIf="canManageContracts"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </ng-container>
+
+                  <!-- Edit mode -->
+                  <ng-template #editActions>
+                    <div class="actions-row d-flex" style="gap: 8px;">
+                      <button class="btn btn-success btn-sm" (click)="saveContractEdit()">
+                        Save
+                      </button>
+                      <button class="btn btn-secondary btn-sm" (click)="cancelEditContract()">
+                        Cancel
+                      </button>
+                    </div>
+                  </ng-template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <!-- Footer (fixed, always visible) -->
+      <!-- Footer -->
       <div class="modal-footer">
-        <button class="btn btn-outline-secondary" (click)="showModal=false">
-          <i class="bi bi-x-circle"></i> Cancel
-        </button>
-        <button class="btn btn-success"
-                [disabled]="supplierForm.invalid"
-                (click)="saveSupplier()">
-          <i class="bi" [ngClass]="editMode ? 'bi-save' : 'bi-plus-circle'"></i>
-          {{ editMode ? 'Update' : 'Save' }}
+        <button class="btn btn-secondary" (click)="showModal = false">Close</button>
+
+        <button
+          *ngIf="activeTab === 'details'"
+          class="btn btn-success"
+          type="button"
+          (click)="saveSupplier()"
+        >
+          {{ editMode ? 'Update Supplier' : 'Save Supplier' }}
         </button>
       </div>
+    </div>
+  </div>
+</div>
 
+<!-- Contract Preview Modal -->
+<div
+  class="modal fade show d-block"
+  tabindex="-1"
+  *ngIf="previewContract"
+  style="background: rgba(0, 0, 0, 0.5)"
+>
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          Preview: {{ getFileName(previewContract.fileUrl) }}
+        </h5>
+        <button type="button" class="btn-close" (click)="closeContractPreview()"></button>
+      </div>
+
+      <div class="modal-body" style="height: 70vh">
+        <!-- PDF PREVIEW -->
+        <iframe
+          *ngIf="isPdf(previewContract.fileUrl)"
+          [src]="previewUrl"
+          style="border: none; width: 100%; height: 100%"
+        >
+        </iframe>
+
+        <!-- DOCX PREVIEW -->
+        <div
+          *ngIf="isDocx(previewContract?.fileUrl)"
+          id="docxContainer"
+          style="height: 100%; overflow: auto; background: #fff; padding: 20px"
+        ></div>
+
+        <!-- Unsupported -->
+        <div *ngIf="isUnsupported(previewContract?.fileUrl)" class="text-center text-muted mt-3">
+          <p>No preview available. Download file instead.</p>
+          <a [href]="previewContract.fileUrl" target="_blank" class="btn btn-primary">
+            Download
+          </a>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <a class="btn btn-primary" [href]="previewContract.fileUrl" target="_blank">
+          Open in new tab
+        </a>
+        <button class="btn btn-secondary" (click)="closeContractPreview()">Close</button>
+      </div>
     </div>
   </div>
 </div>

@@ -11,42 +11,73 @@
   </div>
 
   <!-- ✅ Customer Fields -->
-  <div *ngIf="orderType === 'CUSTOMER'" class="row mb-4 border rounded p-3 bg-light">
-    <h5 class="mb-3 fw-bold text-secondary">👤 Customer Details<span class="text-danger">*</span></h5>
-    <div class="col-md-6 mb-3">
-      <label class="form-label">Name:<span class="text-danger">*</span></label>
-      <input class="form-control" [(ngModel)]="customerName" name="customerName" required placeholder="Customer Name"
-             #customerNameRef="ngModel" [ngClass]="{ 'is-invalid': customerNameRef.invalid && customerNameRef.touched }" />
+  <!-- ✅ Customer Fields -->
+<div *ngIf="orderType === 'CUSTOMER'" class="customer-card shadow-sm mb-4">
+
+  <div class="customer-header d-flex align-items-center mb-3">
+    <i class="bi bi-person-fill fs-4 text-primary me-2"></i>
+    <h5 class="m-0 fw-bold text-secondary">Customer Details <span class="text-danger">*</span></h5>
+  </div>
+
+  <div class="row g-3">
+
+    <!-- Name -->
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Name <span class="text-danger">*</span></label>
+      <input class="form-control"
+             [(ngModel)]="customerName" name="customerName"
+             required placeholder="Customer Name"
+             #customerNameRef="ngModel"
+             [ngClass]="{ 'is-invalid': customerNameRef.invalid && customerNameRef.touched }" />
       <div *ngIf="customerNameRef.invalid && customerNameRef.touched" class="invalid-feedback">
         Customer name is required.
       </div>
     </div>
-    <div class="col-md-6 mb-3">
-      <label class="form-label">Email:<span class="text-danger">*</span></label>
-      <input class="form-control" [(ngModel)]="customerEmail" name="customerEmail" required type="email" placeholder="Customer Email"
+
+    <!-- Email -->
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Email <span class="text-danger">*</span></label>
+      <input type="email" class="form-control"
+             [(ngModel)]="customerEmail" name="customerEmail"
+             required placeholder="Customer Email"
              (blur)="fetchCustomerByEmail()"
-             #customerEmailRef="ngModel" [ngClass]="{ 'is-invalid': customerEmailRef.invalid && customerEmailRef.touched }" />
+             #customerEmailRef="ngModel"
+             [ngClass]="{ 'is-invalid': customerEmailRef.invalid && customerEmailRef.touched }" />
       <div *ngIf="customerEmailRef.invalid && customerEmailRef.touched" class="invalid-feedback">
         Valid email is required.
       </div>
     </div>
-    <div class="col-md-6 mb-3">
-      <label class="form-label">Mobile No:<span class="text-danger">*</span></label>
-      <input class="form-control" [(ngModel)]="customerMobile" name="customerMobile" required pattern="^[0-9]{10}$" placeholder="Customer Mobile"
-             #customerMobileRef="ngModel" [ngClass]="{ 'is-invalid': customerMobileRef.invalid && customerMobileRef.touched }" />
+
+    <!-- Mobile -->
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Mobile No <span class="text-danger">*</span></label>
+      <input class="form-control"
+             [(ngModel)]="customerMobile" name="customerMobile"
+             required pattern="^[0-9]{10}$"
+             placeholder="10-digit Mobile No"
+             #customerMobileRef="ngModel"
+             [ngClass]="{ 'is-invalid': customerMobileRef.invalid && customerMobileRef.touched }" />
       <div *ngIf="customerMobileRef.invalid && customerMobileRef.touched" class="invalid-feedback">
         Enter a valid 10-digit mobile number.
       </div>
     </div>
-    <div class="col-md-6 mb-3">
-      <label class="form-label">Address:<span class="text-danger">*</span></label>
-      <input class="form-control" [(ngModel)]="customerAddress" name="customerAddress" required placeholder="Customer Address"
-             #customerAddressRef="ngModel" [ngClass]="{ 'is-invalid': customerAddressRef.invalid && customerAddressRef.touched }" />
+
+    <!-- Address -->
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Address <span class="text-danger">*</span></label>
+      <input class="form-control"
+             [(ngModel)]="customerAddress" name="customerAddress"
+             required placeholder="Customer Address"
+             #customerAddressRef="ngModel"
+             [ngClass]="{ 'is-invalid': customerAddressRef.invalid && customerAddressRef.touched }" />
       <div *ngIf="customerAddressRef.invalid && customerAddressRef.touched" class="invalid-feedback">
         Address is required.
       </div>
     </div>
+
   </div>
+</div>
+
 
   <!-- ✅ Supplier Fields -->
   <!-- <div *ngIf="orderType === 'SUPPLIER'" class="mb-4 border rounded p-3 bg-light">

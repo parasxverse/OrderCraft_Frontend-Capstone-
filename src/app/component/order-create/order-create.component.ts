@@ -334,11 +334,12 @@ export class OrderCreateComponent implements OnInit {
       .subscribe({ next: (names) => (this.rawMaterialNames = names) });
 
     // ✅ fetch suppliers for dropdown
-    this.http.get<Supplier[]>('http://localhost:8099/api/suppliers')
-      .subscribe({
-        next: (list) => this.suppliers = list,
-        error: () => this.suppliers = []
-      });
+    this.http.get<any>('http://localhost:8099/api/suppliers')
+  .subscribe({
+    next: (response) => this.suppliers = response.content || [],
+    error: () => this.suppliers = []
+  });
+
   }
 
   fetchSupplierName(): void {

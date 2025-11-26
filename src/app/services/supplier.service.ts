@@ -1,9 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
+
+// ---------------------------------------------
+// INTERFACES (same models you already use)
+// ---------------------------------------------
 export interface Address {
-  id?: number;
   street?: string;
   city?: string;
   state?: string;
@@ -11,59 +15,235 @@ export interface Address {
   postalCode?: string;
 }
 
+export interface Contact {
+  id?: number;
+  name?: string;
+  role?: string;
+  email?: string;
+  phone?: string;
+  preferences?: string;
+  lastContacted?: string;
+}
+
+export interface Performance {
+  id?: number;
+  onTimeDeliveryPercent?: number;
+  defectRate?: number;
+  averageLeadTime?: number;
+  rating?: number;
+  periodStart?: string;
+  periodEnd?: string;
+}
+
+export interface Payment {
+  id?: number;
+  orderId?: number;
+  invoiceId?: number;
+  amount?: number;
+  paymentDate?: string;
+  paymentMode?: string;
+  status?: string;
+}
+
+export interface Contract {
+  id?: number;
+  fileUrl?: string;
+  effectiveDate?: string;
+  expiryDate?: string;
+  version?: number;
+  uploadedBy?: string;
+  accessRole?: string;
+}
+
 export interface Supplier {
   id?: number;
-  name: string;
+  name?: string;
   phone?: string;
   email?: string;
   contactPerson?: string;
+  active?: boolean;
   address?: Address;
+  contacts?: Contact[];
+  performances?: Performance[];
+  payments?: Payment[];
+  contracts?: Contract[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalPages: number;
+  totalElements: number;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class SupplierService {
-  private baseUrl = 'http://localhost:8099/api/suppliers'; // ✅ backend URL
+
+  private apiUrl = 'http://localhost:8099/api/suppliers';
+  private fileBaseUrl = 'http://localhost:8099';   // 👈 FIX
 
   constructor(private http: HttpClient) {}
 
-  // ✅ Create
+  // ---------------------------------------------------------
+  // Supplier CRUD
+  // ---------------------------------------------------------
+
   createSupplier(supplier: Supplier): Observable<Supplier> {
-    return this.http.post<Supplier>(`${this.baseUrl}/create`, supplier);
+    return this.http.post<Supplier>(`${this.apiUrl}`, supplier);
   }
 
-  // ✅ Update
   updateSupplier(id: number, supplier: Supplier): Observable<Supplier> {
-    return this.http.put<Supplier>(`${this.baseUrl}/${id}`, supplier);
+    return this.http.put<Supplier>(`${this.apiUrl}/${id}`, supplier);
   }
 
-  // ✅ Delete
-  deleteSupplier(id: number): Observable<any> {
-    return this.http.delete(`${this.baseUrl}/${id}`, { responseType: 'text' });
+  getSuppliers(
+    search: string = '',
+    page: number = 0,
+    size: number = 10
+  ): Observable<PageResponse<Supplier>> {
+
+    let params = new HttpParams().set('page', page).set('size', size);
+
+    if (search.trim() !== '') {
+      params = params.set('search', search);
+    }
+
+    return this.http.get<PageResponse<Supplier>>(this.apiUrl, { params });
   }
 
-  // ✅ Get suppliers (with optional search)
-  // getSuppliers(search?: string): Observable<Supplier[]> {
-  //   let params = new HttpParams();
-  //   if (search && search.trim()) {
-  //     params = params.set('search', search.trim());
-  //   }
-  //   return this.http.get<Supplier[]>(this.baseUrl, { params });
-  // }
-
-  // Get suppliers (without "all")
-getSuppliers(search?: string): Observable<Supplier[]> {
-  let params = new HttpParams();
-  if (search && search.trim()) {
-    params = params.set('search', search.trim());
-  }
-  return this.http.get<Supplier[]>(this.baseUrl, { params });  // Ensure no "/all" is added
-}
-
-
-  // ✅ Get by ID
   getSupplierById(id: number): Observable<Supplier> {
-    return this.http.get<Supplier>(`${this.baseUrl}/${id}`);
+    return this.http.get<Supplier>(`${this.apiUrl}/${id}`);
+  }
+
+  deleteSupplier(id: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${id}`, { responseType: 'text' });
+  }
+
+  // ---------------------------------------------------------
+  // Contacts
+  // ---------------------------------------------------------
+  getContacts(supplierId: number): Observable<Contact[]> {
+    return this.http.get<Contact[]>(`${this.apiUrl}/${supplierId}/contacts`);
+  }
+
+  addContact(supplierId: number, contact: Contact): Observable<Contact> {
+    return this.http.post<Contact>(`${this.apiUrl}/${supplierId}/contacts`, contact);
+  }
+
+  // ---------------------------------------------------------
+  // Performance (CRUD / history)
+  // ---------------------------------------------------------
+  getPerformanceHistory(supplierId: number): Observable<Performance[]> {
+    return this.http.get<Performance[]>(`${this.apiUrl}/${supplierId}/performance`);
+  }
+
+  addPerformance(supplierId: number, perf: Performance): Observable<Performance> {
+    return this.http.post<Performance>(`${this.apiUrl}/${supplierId}/performance`, perf);
+  }
+
+  // ✅ NEW: Supplier Performance REPORT with date range
+  /**
+   * GET /api/reports/supplier-performance?supplierId=&from=&to=
+   * from/to should be yyyy-MM-dd
+   */
+  getPerformanceReport(
+    supplierId: number,
+    from: string,
+    to: string
+  ): Observable<Performance[]> {
+    let params = new HttpParams()
+      .set('supplierId', supplierId)
+      .set('from', from)
+      .set('to', to);
+
+    return this.http.get<Performance[]>(
+      'http://localhost:8099/api/reports/supplier-performance',
+      { params }
+    );
+  }
+
+  // ✅ NEW: Export Supplier Performance report to Excel
+  downloadPerformanceReportExcel(
+    supplierId: number,
+    from: string,
+    to: string
+  ): Observable<Blob> {
+    let params = new HttpParams()
+      .set('supplierId', supplierId)
+      .set('from', from)
+      .set('to', to);
+
+    return this.http.get(
+      'http://localhost:8099/api/reports/supplier-performance/export/excel',
+      { params, responseType: 'blob' }
+    );
+  }
+
+  // ---------------------------------------------------------
+  // Payments
+  // ---------------------------------------------------------
+  getPayments(supplierId: number): Observable<Payment[]> {
+    return this.http.get<Payment[]>(`${this.apiUrl}/${supplierId}/payments`);
+  }
+
+  addPayment(supplierId: number, payment: Payment): Observable<Payment> {
+    return this.http.post<Payment>(`${this.apiUrl}/${supplierId}/payments`, payment);
+  }
+
+  // ---------------------------------------------------------
+  // Contracts
+  // ---------------------------------------------------------
+  getContracts(supplierId: number): Observable<Contract[]> {
+    return this.http.get<Contract[]>(`${this.apiUrl}/${supplierId}/contracts`).pipe(
+      map((contracts: Contract[]) =>
+        contracts.map(c => ({
+          ...c,
+          fileUrl: this.fileBaseUrl + c.fileUrl   // 👈 critical fix
+        }))
+      )
+    );
+  }
+
+  uploadContract(
+    supplierId: number,
+    file: File,
+    effective: string,
+    expiry: string,
+    uploadedBy: string = "SYSTEM",
+    accessRole: string = "PROCUREMENT_OFFICER"
+  ): Observable<any> {
+
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('effectiveDate', effective);
+    fd.append('expiryDate', expiry);
+    fd.append('uploadedBy', uploadedBy);
+    fd.append('accessRole', accessRole);
+
+    // ⭐ This FIXES the double-slash problem
+    fd.append("subFolder", `suppliers/${supplierId}/contracts`);
+
+    return this.http.post(`${this.apiUrl}/${supplierId}/contracts`, fd);
+  }
+
+  // 🔹 Update contract
+  updateContract(supplierId: number, contract: Contract): Observable<Contract> {
+    return this.http.put<Contract>(
+      `${this.apiUrl}/${supplierId}/contracts/${contract.id}`,
+      contract
+    );
+  }
+
+  // 🔹 Delete contract
+  deleteContract(supplierId: number, contractId: number): Observable<any> {
+    return this.http.delete(
+      `${this.apiUrl}/${supplierId}/contracts/${contractId}`,
+      { responseType: 'text' }
+    );
   }
 }

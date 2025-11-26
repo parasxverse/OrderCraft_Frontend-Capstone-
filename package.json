@@ -27,6 +27,7 @@
     "@stomp/stompjs": "^7.1.1",
     "bootstrap": "^4.5.2",
     "chart.js": "^4.5.0",
+    "docx-preview": "^0.3.7",
     "express": "^4.18.2",
     "jquery": "^3.7.1",
     "ng-recaptcha": "^13.2.1",

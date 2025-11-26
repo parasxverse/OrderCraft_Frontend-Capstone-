@@ -139,21 +139,69 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
     this.units = await this.api.listUnits().catch(() => []);
   }
 
+  // private async loadKpisAndLists() {
+  //   const rows = await this.api.reportProgress({}).catch(() => []);
+  //   const list: ProductionTask[] = (rows || []).map((t: ProductionTask) => {
+  //     const status = S(t.status);
+  //     const normalized = PROD_FLOW.includes(status as ProdStatus) ? status : status || 'PLANNED';
+  //     const delayed = isTaskDelayed(t);
+  //     return { ...t, status: normalized, ...(delayed ? ({ derivedStatus: 'DELAYED' } as any) : {}) };
+  //   });
+  //   this.recentTasks = list.filter(t => ['PLANNED', 'IN_PROGRESS','DELAYED'].includes(S(t.status))) .sort((a, b) => (b.lastUpdated || '').localeCompare(a.lastUpdated || '')).slice(0, 10);
+  //   const stat = (t: any) => S(t.derivedStatus || t.status || 'PLANNED');
+  //   this.completedTasks = list.filter(t => stat(t) === 'DONE').length;
+  //   this.delayedTasks = list.filter(t => stat(t) === 'DELAYED').length;
+  //   this.activeTasks = list.filter(t => ['PLANNED', 'RELEASED', 'IN_PROGRESS', 'QA'].includes(stat(t))).length;
+  //   this.delayedTop = list.filter(t => stat(t) === 'DELAYED').slice(0, 5);
+  // }
+
   private async loadKpisAndLists() {
-    const rows = await this.api.reportProgress({}).catch(() => []);
-    const list: ProductionTask[] = (rows || []).map((t: ProductionTask) => {
-      const status = S(t.status);
-      const normalized = PROD_FLOW.includes(status as ProdStatus) ? status : status || 'PLANNED';
-      const delayed = isTaskDelayed(t);
-      return { ...t, status: normalized, ...(delayed ? ({ derivedStatus: 'DELAYED' } as any) : {}) };
-    });
-    this.recentTasks = list.filter(t => ['PLANNED', 'IN_PROGRESS','DELAYED'].includes(S(t.status))) .sort((a, b) => (b.lastUpdated || '').localeCompare(a.lastUpdated || '')).slice(0, 10);
-    const stat = (t: any) => S(t.derivedStatus || t.status || 'PLANNED');
-    this.completedTasks = list.filter(t => stat(t) === 'DONE').length;
-    this.delayedTasks = list.filter(t => stat(t) === 'DELAYED').length;
-    this.activeTasks = list.filter(t => ['PLANNED', 'RELEASED', 'IN_PROGRESS', 'QA'].includes(stat(t))).length;
-    this.delayedTop = list.filter(t => stat(t) === 'DELAYED').slice(0, 5);
-  }
+  // Pull ALL tasks instead of date-filtered report
+  const rows = await this.api.listTasks().catch(() => []);
+
+  const list: ProductionTask[] = (rows || []).map(t => {
+    const status = S(t.status);
+    const normalized =
+      PROD_FLOW.includes(status as ProdStatus) ? status : (status || 'PLANNED');
+
+    const plannedStart = t.plannedStart ?? null;
+    const plannedEnd = t.plannedEnd ?? null;
+    const lastUpdated = t.lastUpdated ?? plannedEnd ?? plannedStart ?? null;
+
+    const delayed = plannedEnd ? isTaskDelayed({ ...t, plannedEnd }) : false;
+
+    return {
+      ...t,
+      status: normalized,
+      plannedStart,
+      plannedEnd,
+      lastUpdated,
+      ...(delayed ? ({ derivedStatus: 'DELAYED' } as any) : {})
+    };
+  });
+
+  const stat = (t: any) => S(t.derivedStatus || t.status || 'PLANNED');
+
+  // 📌 Recent Activity: all non-DONE tasks
+  this.recentTasks = list
+    .filter(t => stat(t) !== 'DONE')
+    .sort((a, b) => (b.lastUpdated || '').localeCompare(a.lastUpdated || ''))
+    .slice(0, 10);
+
+  // 📊 KPIs
+  this.completedTasks = list.filter(t => stat(t) === 'DONE').length;
+  this.delayedTasks = list.filter(t => stat(t) === 'DELAYED').length;
+  this.activeTasks = list.filter(t =>
+    ['PLANNED', 'RELEASED', 'IN_PROGRESS', 'QA'].includes(stat(t))
+  ).length;
+
+  // 🚨 Top Delays
+  this.delayedTop = list
+    .filter(t => stat(t) === 'DELAYED')
+    .slice(0, 5);
+}
+
+
 
   private async loadTasks() {
   this.tasks = await this.api.listTasks().catch(() => []);
@@ -434,5 +482,55 @@ onSelectAssignTask() {
     this.assignForm.workerName = t.workerName || '';
   }
 }
+
+downloadReport(format: 'csv' | 'pdf' | 'xlsx' = 'csv') {
+  const from = this.reportForm.from;
+  const to = this.reportForm.to;
+
+  this.api.downloadReportFile(format, from, to).then(blob => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+
+    // choose correct extension
+    const ext = format === 'pdf' ? 'pdf' : format === 'xlsx' ? 'xlsx' : 'csv';
+    a.href = url;
+    a.download = `production-report-${new Date().toISOString().slice(0,10)}.${ext}`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  }).catch(err => {
+    this.errorMsg = 'Failed to download report: ' + (err?.message || err);
+    setTimeout(() => (this.errorMsg = null), 4000);
+  });
+}
+
+
+
+
+// 🔍 Search and filter variables
+recentSearch: string = '';
+recentStatus: string = 'ALL';
+
+// 🔎 Combined filtered recent tasks (by text + status)
+get filteredRecentTasks(): ProductionTask[] {
+  let list = this.recentTasks;
+
+  // Apply status filter (if not ALL)
+  if (this.recentStatus && this.recentStatus !== 'ALL') {
+    list = list.filter(t => S(t.status) === this.recentStatus);
+  }
+
+  // Apply search filter
+  if (this.recentSearch.trim()) {
+    const term = this.recentSearch.toLowerCase();
+    list = list.filter(t =>
+      (t.name?.toLowerCase().includes(term) ||
+       String(t.scheduleId ?? '').includes(term) ||
+       t.status?.toLowerCase().includes(term))
+    );
+  }
+
+  return list;
+}
+
 
 }
