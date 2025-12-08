@@ -64,6 +64,10 @@ export const routes: Routes = [
           import('./component/supplier-management/supplier-management.component')
             .then(m => m.SupplierManagementComponent) },
 
+        { path: 'analytics', loadComponent: () =>
+      import('./component/procurement-dashboard/procurement-dashboard.component')
+        .then(m => m.ProcurementDashboardComponent) },
+
       { path: '', loadComponent: () =>
           import('./component/blank/blank.component')
             .then(m => m.BlankComponent) }

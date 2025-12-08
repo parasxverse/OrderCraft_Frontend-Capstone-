@@ -1073,6 +1073,10 @@ import { AdminUserService } from '../../services/adminuserservice.service';
 import { InventoryLiveUpdatesService } from '../../services/inventory-live-updates.service';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
 import { NgSelectModule } from '@ng-select/ng-select';
+import { NgxChartsModule } from '@swimlane/ngx-charts';
+import { ScaleType } from '@swimlane/ngx-charts';
+
+
 
 import {
   PurchaseOrderVM,
@@ -1108,7 +1112,7 @@ type Page<T> = {
 @Component({
   selector: 'app-inventory-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, ProfileDialogComponent,NgSelectModule],
+  imports: [CommonModule, RouterModule, FormsModule, ProfileDialogComponent,NgSelectModule,NgxChartsModule],
   templateUrl: './inventory-dashboard.component.html',
   styleUrls: ['./inventory-dashboard.component.css']
 })
@@ -2711,6 +2715,44 @@ clearReturnFilters(): void {
     }
   }
 
+
+// ========== Ngx Charts Color Scheme ==========
+colorScheme = {
+  name: 'inventoryScheme',
+  selectable: true,
+  group: ScaleType.Ordinal,
+  domain: ['#3b57d0']
+};
+
+
+  // ==================== Inventory Usage Trend ====================
+inventoryUsage: any[] = [];
+trendFrom: string = '';
+trendTo: string = '';
+loadingTrend = false;
+
+loadInventoryUsage() {
+  if (!this.trendFrom || !this.trendTo) {
+    this.err = "Select both dates";
+    return;
+  }
+
+  this.loadingTrend = true;
+
+  this.api.getInventoryUsageTrend(this.trendFrom, this.trendTo).subscribe({
+    next: (rows) => {
+      this.inventoryUsage = rows.map(r => ({
+        name: r.month,
+        value: r.quantity
+      }));
+      this.loadingTrend = false;
+    },
+    error: (e) => {
+      this.loadingTrend = false;
+      this.err = e?.error?.message || 'Failed to load trend';
+    }
+  });
+}
 
   
 }

@@ -816,6 +816,39 @@ export interface RevenueVM {
   currency: string;      // "INR"
 }
 
+
+
+export interface InventoryLevelRow {
+  productId: number | string;
+  name: string;
+  onHand: number;
+  reserved: number;
+  available: number;
+  reorderPoint: number | string | null;
+  low: boolean | string | null;
+}
+
+export interface InventoryTurnoverRow {
+  productId: number | string;
+  name: string;
+  in: number;
+  out: number;
+  adj: number;
+  ret: number;
+  net: number;
+}
+
+export interface InventoryTrendPoint {
+  month: string;
+  quantity: number;
+}
+
+
+
+
+
+
+
 /* ------------------------------ Shipments cache ----------------------------- */
 export interface ShipmentVM {
   poId: number;
@@ -1055,6 +1088,8 @@ export class InventoryApiService {
 
   /* =============================== REPORTS =============================== */
 
+    /* =============================== REPORTS =============================== */
+
   downloadMovements(format: ReportFormat, opts: MovementReportOpts = {}): Observable<Blob> {
     let params = new HttpParams();
     if (opts.from)        params = params.set('from', opts.from);
@@ -1064,6 +1099,59 @@ export class InventoryApiService {
     if (opts.performedBy) params = params.set('performedBy', String(opts.performedBy));
     return this.http.get(`${API_BASE}/reports/movements/${format}`, { params, responseType: 'blob' });
   }
+
+  /** ✅ JSON inventory levels: GET /api/reports/movements/levels */
+  getInventoryLevels(opts: {
+    q?: string;
+    productId?: number;
+    categoryId?: number;
+    lowOnly?: boolean;
+    limit?: number;
+  } = {}): Observable<InventoryLevelRow[]> {
+    let params = new HttpParams();
+    if (opts.q)          params = params.set('q', opts.q);
+    if (opts.productId)  params = params.set('productId', String(opts.productId));
+    if (opts.categoryId) params = params.set('categoryId', String(opts.categoryId));
+    if (opts.lowOnly)    params = params.set('lowOnly', 'true');
+    if (opts.limit != null) params = params.set('limit', String(opts.limit));
+
+    return this.http.get<InventoryLevelRow[]>(
+      `${API_BASE}/reports/movements/levels`,
+      { params }
+    );
+  }
+
+  /** ✅ JSON inventory turnover: GET /api/reports/movements/turnover */
+  getInventoryTurnover(opts: {
+    from?: string;
+    to?: string;
+    productId?: number;
+    categoryId?: number;
+  } = {}): Observable<InventoryTurnoverRow[]> {
+    let params = new HttpParams();
+    if (opts.from)       params = params.set('from', opts.from);
+    if (opts.to)         params = params.set('to', opts.to);
+    if (opts.productId)  params = params.set('productId', String(opts.productId));
+    if (opts.categoryId) params = params.set('categoryId', String(opts.categoryId));
+
+    return this.http.get<InventoryTurnoverRow[]>(
+      `${API_BASE}/reports/movements/turnover`,
+      { params }
+    );
+  }
+
+  /** ✅ Trend: GET /api/reports/trends/inventory-usage?from=&to= */
+  getInventoryUsageTrend(from: string, to: string): Observable<InventoryTrendPoint[]> {
+    let params = new HttpParams()
+      .set('from', from)   // yyyy-MM-dd
+      .set('to', to);      // yyyy-MM-dd
+
+    return this.http.get<InventoryTrendPoint[]>(
+      `${API_BASE}/reports/trends/inventory-usage`,
+      { params }
+    );
+  }
+
 
   /* ============================ RETURN ORDERS ============================ */
 

@@ -33,30 +33,17 @@
 <div class="layout">
   <!-- Sidebar -->
   <aside class="sidebar">
-    <!-- scrollable area -->
     <div class="sidebar-scroll">
       <ul class="menu">
+
         <li>
-          <a [routerLink]="['.']" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+          <a [routerLink]="['.']"
+             routerLinkActive="active"
+             [routerLinkActiveOptions]="{exact:true}">
             <i class="bi bi-grid-1x2"></i>
             <span>Dashboard</span>
           </a>
         </li>
-
-        <!-- <li>
-          <a [routerLink]="['/procurement', 'list']" routerLinkActive="active">
-            <i class="bi bi-bag-check"></i>
-            <span>Orders</span>
-          </a>
-        </li>
-
-        <li>
-        <a [routerLink]="['/procurement', 'suppliers']" routerLinkActive="active">
-          <i class="bi bi-people"></i>
-          <span>Suppliers</span>
-        </a>
-      </li> -->
-
 
         <li>
           <a [routerLink]="['/procurement', 'create']" routerLinkActive="active">
@@ -65,15 +52,24 @@
           </a>
         </li>
 
-
         <li>
-        <a [routerLink]="['/procurement', 'suppliers']" routerLinkActive="active">
-          <i class="bi bi-people"></i>
-          <span>Suppliers</span>
-        </a>
-      </li>
+          <a [routerLink]="['/procurement', 'suppliers']" routerLinkActive="active">
+            <i class="bi bi-people"></i>
+            <span>Suppliers</span>
+          </a>
+        </li>
 
         <li class="section">More actions</li>
+
+        <!-- Supplier Analytics -->
+        <li>
+          <a [routerLink]="['/procurement','analytics']" routerLinkActive="active">
+            <i class="bi bi-bar-chart-fill"></i>
+            <span>Supplier Analytics</span>
+          </a>
+        </li>
+
+        <!-- Auto-list actions -->
         <li *ngFor="let a of actions | slice:1">
           <a [routerLink]="[a.route]" routerLinkActive="active">
             <i [class]="a.icon"></i>
@@ -83,58 +79,379 @@
       </ul>
     </div>
 
-    <!-- pinned footer -->
     <div class="nav-footer small text-muted">
       Signed in as <span class="fw-semibold">{{ email }}</span>
     </div>
   </aside>
 
-  <!-- Main -->
+  <!-- Main Content -->
   <main class="content">
-    <div class="page-header">
-      <h1>Order Management Dashboard</h1>
-      <p class="subtitle">Welcome to your order management system</p>
-    </div>
 
-    <section class="kpi-grid">
-      <div class="kpi">
-        <div class="kpi-icon bg-blue"><i class="bi bi-cart2"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-value">{{ totalOrders }}</div>
-          <div class="kpi-label">Total Orders</div>
-        </div>
+    <!-- ===============================
+         DASHBOARD HOME (DEFAULT)
+    =============================== -->
+    <ng-container *ngIf="!isAnalyticsPage()">
+      <div class="page-header">
+        <h1>Order Management Dashboard</h1>
+        <p class="subtitle">Welcome to your order management system</p>
       </div>
 
-      <div class="kpi">
-        <div class="kpi-icon bg-amber"><i class="bi bi-hourglass-split"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-value">{{ totalOrders - shippedOrders }}</div>
-          <div class="kpi-label">Pending Orders</div>
-        </div>
-      </div>
-
-      <div class="kpi">
-        <div class="kpi-icon bg-green"><i class="bi bi-check2-circle"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-value">{{ shippedOrders }}</div>
-          <div class="kpi-label">Completed Orders</div>
-        </div>
-      </div>
-
-      <!-- 👇 only change is `revenue` class on the tile -->
-      <div class="kpi revenue">
-        <div class="kpi-icon bg-violet"><i class="bi bi-currency-dollar"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-value">
-            {{ currencySymbol(currency) }}{{ totalRevenue | number:'1.2-2' }}
+      <!-- ORDER KPIs -->
+      <section class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-icon bg-blue"><i class="bi bi-cart2"></i></div>
+          <div class="kpi-body">
+            <div class="kpi-label">Total Orders</div>
+            <div class="kpi-value">{{ totalOrders }}</div>
+            <div class="kpi-subtext">All processed POs</div>
           </div>
-          <div class="kpi-label">Total Revenue</div>
+        </div>
+
+        <div class="kpi">
+          <div class="kpi-icon bg-amber"><i class="bi bi-hourglass-split"></i></div>
+          <div class="kpi-body">
+            <div class="kpi-label">Pending Orders</div>
+            <div class="kpi-value">{{ totalOrders - shippedOrders }}</div>
+            <div class="kpi-subtext">Awaiting fulfillment</div>
+          </div>
+        </div>
+
+        <div class="kpi">
+          <div class="kpi-icon bg-green"><i class="bi bi-check2-circle"></i></div>
+          <div class="kpi-body">
+            <div class="kpi-label">Completed Orders</div>
+            <div class="kpi-value">{{ shippedOrders }}</div>
+            <div class="kpi-subtext">Shipped & delivered</div>
+          </div>
+        </div>
+
+        <div class="kpi revenue">
+          <div class="kpi-icon bg-violet"><i class="bi bi-currency-dollar"></i></div>
+          <div class="kpi-body">
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-value">
+              {{ currencySymbol(currency) }}{{ totalRevenue | number:'1.2-2' }}
+            </div>
+            <div class="kpi-subtext">From all completed orders</div>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- ===============================
+         SUPPLIER ANALYTICS PAGE
+    =============================== -->
+    <section class="surface mt-4 analytics-surface" *ngIf="isAnalyticsPage()">
+
+      <!-- Header -->
+      <div class="analytics-header d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <div class="eyebrow text-uppercase">Insights • Suppliers</div>
+          <h2 class="analytics-title mb-0">Supplier Analytics Overview</h2>
+          <p class="analytics-subtitle mb-0">
+            Track delivery performance, defects, lead time & rating trends.
+          </p>
+        </div>
+
+        <div class="analytics-header-right">
+          <span class="metric-chip">
+            <i class="bi bi-diagram-3"></i>
+            {{ supplierPerfBySupplier.length }} suppliers analyzed
+          </span>
+
+          <!-- Export buttons -->
+          <div class="export-buttons mt-2">
+            <button class="btn btn-primary btn-sm me-2" (click)="exportAnalyticsPdf()">
+              <i class="bi bi-file-earmark-pdf"></i> PDF Report
+            </button>
+            <button class="btn btn-outline-primary btn-sm" (click)="exportAnalyticsCsv()">
+              <i class="bi bi-filetype-csv"></i> CSV Export
+            </button>
+          </div>
         </div>
       </div>
+
+      <!-- Loading -->
+      <div *ngIf="supplierAnalyticsLoading" class="analytics-loading text-center my-4">
+        <div class="spinner-border text-primary"></div>
+        <div class="mt-2 small text-muted">Crunching supplier performance data…</div>
+      </div>
+
+      <!-- No Data -->
+      <div *ngIf="!supplierAnalyticsLoading && !supplierPerfBySupplier.length"
+           class="analytics-empty">
+        <div class="empty-icon"><i class="bi bi-graph-up-arrow"></i></div>
+        <div class="empty-title">No supplier performance data</div>
+        <div class="empty-subtitle">
+          Add performance records in the <strong>Suppliers</strong> module.
+        </div>
+      </div>
+
+      <!-- MAIN ANALYTICS -->
+      <ng-container *ngIf="!supplierAnalyticsLoading && supplierPerfBySupplier.length">
+
+        <!-- KPI CARDS -->
+        <div class="row g-3 mb-3">
+
+          <div class="col-md-3">
+            <div class="card analytics-kpi kpi-delivery h-100">
+              <div class="card-inner">
+                <div class="kpi-badge"><i class="bi bi-truck"></i></div>
+                <div class="kpi-meta">
+                  <div class="kpi-label">Avg On-Time Delivery</div>
+                  <div class="kpi-main-value">
+                    {{ supplierOverall.avgDelivery }}<span class="unit">%</span>
+                  </div>
+                  <div class="kpi-trend positive">
+                    <i class="bi bi-arrow-up-right"></i> Strong delivery reliability
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-progress">
+                <div class="kpi-progress-bar"
+                     [style.width.%]="supplierOverall.avgDelivery"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <div class="card analytics-kpi kpi-defect h-100">
+              <div class="card-inner">
+                <div class="kpi-badge"><i class="bi bi-exclamation-octagon"></i></div>
+                <div class="kpi-meta">
+                  <div class="kpi-label">Avg Defect Rate</div>
+                  <div class="kpi-main-value">
+                    {{ supplierOverall.avgDefect }}<span class="unit">%</span>
+                  </div>
+                  <div class="kpi-trend warning">
+                    <i class="bi bi-activity"></i> Monitor defect hotspots
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-progress kpi-progress-warning">
+                <div class="kpi-progress-bar"
+                     [style.width.%]="Math.min(supplierOverall.avgDefect * 10, 100)">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <div class="card analytics-kpi kpi-leadtime h-100">
+              <div class="card-inner">
+                <div class="kpi-badge"><i class="bi bi-stopwatch"></i></div>
+                <div class="kpi-meta">
+                  <div class="kpi-label">Avg Lead Time</div>
+                  <div class="kpi-main-value">
+                    {{ supplierOverall.avgLeadTime }}<span class="unit"> days</span>
+                  </div>
+                  <div class="kpi-trend neutral">
+                    <i class="bi bi-clock-history"></i> PO-to-Delivery time
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-progress kpi-progress-info">
+                <div class="kpi-progress-bar"
+                     [style.width.%]="Math.min(supplierOverall.avgLeadTime * 8, 100)">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <div class="card analytics-kpi kpi-rating h-100">
+              <div class="card-inner">
+                <div class="kpi-badge"><i class="bi bi-stars"></i></div>
+                <div class="kpi-meta">
+                  <div class="kpi-label">Avg Rating</div>
+                  <div class="kpi-main-value">
+                    {{ supplierOverall.avgRating }}<span class="unit"> / 5</span>
+                  </div>
+                  <div class="kpi-stars">
+                    <i class="bi"
+                       *ngFor="let i of [1,2,3,4,5]"
+                       [ngClass]="i <= Math.round(supplierOverall.avgRating) ? 'bi-star-fill' : 'bi-star'">
+                    </i>
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-progress kpi-progress-accent">
+                <div class="kpi-progress-bar"
+                     [style.width.%]="(supplierOverall.avgRating / 5) * 100">
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- CHARTS -->
+        <div class="row g-3 analytics-charts-row">
+
+          <!-- Delivery chart -->
+          <div class="col-lg-6">
+            <div class="card analytics-card h-100">
+              <div class="card-header analytics-card-header">
+                <div class="card-title-row">
+                  <span class="card-title-main">Top Suppliers by Delivery %</span>
+                  <span class="card-pill">Top 5</span>
+                </div>
+                <small class="text-muted">Higher bars indicate better delivery performance.</small>
+              </div>
+
+              <div class="card-body analytics-card-body">
+                <div class="chart-wrapper">
+                  <ngx-charts-bar-vertical
+                    [results]="topDeliveryChartData"
+                    [xAxis]="true"
+                    [yAxis]="true"
+                    [legend]="false"
+                    [roundEdges]="true"
+                    scheme="vivid"
+                    [animations]="true">
+                  </ngx-charts-bar-vertical>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Defect chart -->
+          <div class="col-lg-6">
+            <div class="card analytics-card h-100">
+              <div class="card-header analytics-card-header">
+                <div class="card-title-row">
+                  <span class="card-title-main">Suppliers by Defect Rate</span>
+                  <span class="card-pill pill-danger">Top 5 Risk</span>
+                </div>
+                <small class="text-muted">Identify suppliers needing quality interventions.</small>
+              </div>
+
+              <div class="card-body analytics-card-body">
+                <div class="chart-wrapper">
+                  <ngx-charts-bar-vertical
+                    [results]="riskySuppliersChartData"
+                    [xAxis]="true"
+                    [yAxis]="true"
+                    [legend]="false"
+                    [roundEdges]="true"
+                    scheme="vivid"
+                    [animations]="true">
+                  </ngx-charts-bar-vertical>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- TABLES -->
+        <div class="row g-3 mt-3 analytics-tables-row">
+
+          <!-- High Risk Suppliers -->
+          <div class="col-lg-6">
+            <div class="card analytics-table-card h-100">
+              <div class="card-header analytics-card-header">
+                <div class="card-title-row">
+                  <span class="card-title-main">High-Risk Suppliers</span>
+                  <span class="card-pill pill-warning">Defect ≥ 5%</span>
+                </div>
+                <small class="text-muted">Suppliers requiring corrective actions.</small>
+              </div>
+
+              <div class="card-body p-0">
+                <div *ngIf="!highRiskSuppliers.length" class="p-3 text-muted small text-center">
+                  No high-risk suppliers currently.
+                </div>
+
+                <div class="table-responsive" *ngIf="highRiskSuppliers.length">
+                  <table class="table table-sm mb-0 analytics-table">
+                    <thead>
+                      <tr>
+                        <th>Supplier</th>
+                        <th class="text-end">Defect %</th>
+                        <th class="text-end">Delivery %</th>
+                        <th class="text-end">Rating</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      <tr *ngFor="let s of highRiskSuppliers">
+                        <td>
+                          <span class="supplier-name">{{ s.supplierName }}</span>
+                          <span class="supplier-tag risk">Risk</span>
+                        </td>
+                        <td class="text-end text-danger fw-semibold">{{ s.avgDefect }}</td>
+                        <td class="text-end">{{ s.avgDelivery }}</td>
+                        <td class="text-end">
+                          <span class="rating-pill rating-low">{{ s.avgRating }}</span>
+                        </td>
+                      </tr>
+                    </tbody>
+
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Best Suppliers -->
+          <div class="col-lg-6">
+            <div class="card analytics-table-card h-100">
+              <div class="card-header analytics-card-header">
+                <div class="card-title-row">
+                  <span class="card-title-main">Top-Rated Suppliers</span>
+                  <span class="card-pill pill-success">Delivery ≥ 90% • Rating ≥ 4</span>
+                </div>
+                <small class="text-muted">Ideal for long-term contracts.</small>
+              </div>
+
+              <div class="card-body p-0">
+                <div *ngIf="!bestSuppliers.length" class="p-3 text-muted small text-center">
+                  No top-performing suppliers yet.
+                </div>
+
+                <div class="table-responsive" *ngIf="bestSuppliers.length">
+                  <table class="table table-sm mb-0 analytics-table">
+                    <thead>
+                      <tr>
+                        <th>Supplier</th>
+                        <th class="text-end">Delivery %</th>
+                        <th class="text-end">Defect %</th>
+                        <th class="text-end">Rating</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      <tr *ngFor="let s of bestSuppliers">
+                        <td>
+                          <span class="supplier-name">{{ s.supplierName }}</span>
+                          <span class="supplier-tag best">Preferred</span>
+                        </td>
+                        <td class="text-end text-success fw-semibold">{{ s.avgDelivery }}</td>
+                        <td class="text-end">{{ s.avgDefect }}</td>
+                        <td class="text-end">
+                          <span class="rating-pill rating-high">{{ s.avgRating }}</span>
+                        </td>
+                      </tr>
+                    </tbody>
+
+                  </table>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </ng-container>
+
     </section>
 
-    <section class="surface">
+    <!-- Child routes on default dashboard -->
+    <section class="surface mt-4" *ngIf="!isAnalyticsPage()">
       <router-outlet></router-outlet>
     </section>
+
   </main>
 </div>

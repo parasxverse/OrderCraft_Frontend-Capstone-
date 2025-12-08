@@ -326,9 +326,6 @@
                 required
                 #cname="ngModel"
               />
-              <div class="text-danger small" *ngIf="cname.invalid && (cname.dirty || cname.touched)">
-                Name is required.
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <input
@@ -339,9 +336,6 @@
                 required
                 #crole="ngModel"
               />
-              <div class="text-danger small" *ngIf="crole.invalid && (crole.dirty || crole.touched)">
-                Role is required.
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <input
@@ -353,12 +347,6 @@
                 pattern="^[6-9][0-9]{9}$"
                 #cphone="ngModel"
               />
-              <div class="text-danger small" *ngIf="cphone.invalid && (cphone.dirty || cphone.touched)">
-                <div *ngIf="cphone.errors?.['required']">Phone is required.</div>
-                <div *ngIf="cphone.errors?.['pattern']">
-                  Enter a valid 10-digit Indian mobile number.
-                </div>
-              </div>
             </div>
             <div class="col-md-6 mb-2">
               <input
@@ -371,10 +359,6 @@
                 email
                 #cemail="ngModel"
               />
-              <div class="text-danger small" *ngIf="cemail.invalid && (cemail.dirty || cemail.touched)">
-                <div *ngIf="cemail.errors?.['required']">Email is required.</div>
-                <div *ngIf="cemail.errors?.['email']">Enter a valid email.</div>
-              </div>
             </div>
             <div class="col-md-6 mb-2">
               <input
@@ -385,9 +369,6 @@
                 required
                 #cpref="ngModel"
               />
-              <div class="text-danger small" *ngIf="cpref.invalid && (cpref.dirty || cpref.touched)">
-                Preferences are required.
-              </div>
             </div>
           </div>
 
@@ -437,9 +418,6 @@
                 max="100"
                 #p1="ngModel"
               />
-              <div class="text-danger small" *ngIf="p1.invalid && (p1.dirty || p1.touched)">
-                <div *ngIf="p1.errors?.['required']">On-time delivery % is required.</div>
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <label>Defect Rate *</label>
@@ -452,9 +430,6 @@
                 min="0"
                 #p2="ngModel"
               />
-              <div class="text-danger small" *ngIf="p2.invalid && (p2.dirty || p2.touched)">
-                <div *ngIf="p2.errors?.['required']">Defect rate is required.</div>
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <label>Avg Lead Time (days) *</label>
@@ -467,9 +442,6 @@
                 min="0"
                 #p3="ngModel"
               />
-              <div class="text-danger small" *ngIf="p3.invalid && (p3.dirty || p3.touched)">
-                <div *ngIf="p3.errors?.['required']">Average lead time is required.</div>
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <label>Rating (1–5) *</label>
@@ -483,9 +455,6 @@
                 max="5"
                 #p4="ngModel"
               />
-              <div class="text-danger small" *ngIf="p4.invalid && (p4.dirty || p4.touched)">
-                <div *ngIf="p4.errors?.['required']">Rating is required.</div>
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <label>Period Start *</label>
@@ -497,9 +466,6 @@
                 required
                 #p5="ngModel"
               />
-              <div class="text-danger small" *ngIf="p5.invalid && (p5.dirty || p5.touched)">
-                <div *ngIf="p5.errors?.['required']">Period start is required.</div>
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <label>Period End *</label>
@@ -511,9 +477,6 @@
                 required
                 #p6="ngModel"
               />
-              <div class="text-danger small" *ngIf="p6.invalid && (p6.dirty || p6.touched)">
-                <div *ngIf="p6.errors?.['required']">Period end is required.</div>
-              </div>
             </div>
           </div>
 
@@ -560,9 +523,6 @@
                 required
                 #pm1="ngModel"
               />
-              <div class="text-danger small" *ngIf="pm1.invalid && (pm1.dirty || pm1.touched)">
-                Order ID is required.
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <input
@@ -573,9 +533,6 @@
                 required
                 #pm2="ngModel"
               />
-              <div class="text-danger small" *ngIf="pm2.invalid && (pm2.dirty || pm2.touched)">
-                Invoice ID is required.
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <input
@@ -588,9 +545,6 @@
                 min="0.01"
                 #pm3="ngModel"
               />
-              <div class="text-danger small" *ngIf="pm3.invalid && (pm3.dirty || pm3.touched)">
-                <div *ngIf="pm3.errors?.['required']">Amount is required.</div>
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <input
@@ -601,9 +555,6 @@
                 required
                 #pm4="ngModel"
               />
-              <div class="text-danger small" *ngIf="pm4.invalid && (pm4.dirty || pm4.touched)">
-                Payment date is required.
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <input
@@ -614,9 +565,6 @@
                 required
                 #pm5="ngModel"
               />
-              <div class="text-danger small" *ngIf="pm5.invalid && (pm5.dirty || pm5.touched)">
-                Payment mode is required.
-              </div>
             </div>
             <div class="col-md-4 mb-2">
               <input
@@ -627,9 +575,6 @@
                 required
                 #pm6="ngModel"
               />
-              <div class="text-danger small" *ngIf="pm6.invalid && (pm6.dirty || pm6.touched)">
-                Payment status is required.
-              </div>
             </div>
           </div>
 
@@ -648,16 +593,73 @@
                 <th>Date</th>
                 <th>Mode</th>
                 <th>Status</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
               <tr *ngFor="let p of payments">
-                <td>{{ p.orderId }}</td>
-                <td>{{ p.invoiceId }}</td>
-                <td>{{ p.amount }}</td>
-                <td>{{ p.paymentDate }}</td>
-                <td>{{ p.paymentMode }}</td>
-                <td>{{ p.status }}</td>
+                <td *ngIf="editingPaymentId !== p.id">{{ p.orderId }}</td>
+                <td *ngIf="editingPaymentId === p.id">
+                  <input class="form-control form-control-sm" [(ngModel)]="editingPayment.orderId" />
+                </td>
+
+                <td *ngIf="editingPaymentId !== p.id">{{ p.invoiceId }}</td>
+                <td *ngIf="editingPaymentId === p.id">
+                  <input class="form-control form-control-sm" [(ngModel)]="editingPayment.invoiceId" />
+                </td>
+
+                <td *ngIf="editingPaymentId !== p.id">{{ p.amount }}</td>
+                <td *ngIf="editingPaymentId === p.id">
+                  <input
+                    type="number"
+                    class="form-control form-control-sm"
+                    [(ngModel)]="editingPayment.amount"
+                  />
+                </td>
+
+                <td *ngIf="editingPaymentId !== p.id">{{ p.paymentDate }}</td>
+                <td *ngIf="editingPaymentId === p.id">
+                  <input
+                    type="date"
+                    class="form-control form-control-sm"
+                    [(ngModel)]="editingPayment.paymentDate"
+                  />
+                </td>
+
+                <td *ngIf="editingPaymentId !== p.id">{{ p.paymentMode }}</td>
+                <td *ngIf="editingPaymentId === p.id">
+                  <input
+                    class="form-control form-control-sm"
+                    [(ngModel)]="editingPayment.paymentMode"
+                  />
+                </td>
+
+                <td *ngIf="editingPaymentId !== p.id">{{ p.status }}</td>
+                <td *ngIf="editingPaymentId === p.id">
+                  <input class="form-control form-control-sm" [(ngModel)]="editingPayment.status" />
+                </td>
+
+                <td class="text-end">
+                  <div *ngIf="editingPaymentId !== p.id">
+                    <button
+                      class="btn btn-outline-primary btn-sm me-1"
+                      (click)="startEditPayment(p)"
+                    >
+                      Edit
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm" (click)="deletePayment(p)">
+                      Delete
+                    </button>
+                  </div>
+                  <div *ngIf="editingPaymentId === p.id">
+                    <button class="btn btn-success btn-sm me-1" (click)="savePaymentEdit()">
+                      Save
+                    </button>
+                    <button class="btn btn-secondary btn-sm" (click)="cancelEditPayment()">
+                      Cancel
+                    </button>
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -950,6 +952,153 @@
           Open in new tab
         </a>
         <button class="btn btn-secondary" (click)="closeContractPreview()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== -->
+<!--   SUPPLIER PERFORMANCE REPORT   -->
+<!--   (VISIBLE ONLY WHEN MODAL OPEN) -->
+<!-- =============================== -->
+<div class="container mt-4" *ngIf="showModal">
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">Supplier Performance Report</h5>
+      <small class="text-muted">Analytics for selected supplier</small>
+    </div>
+    <div class="card-body">
+      <!-- Filters -->
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label">Supplier</label>
+          <select
+            class="form-select"
+            [(ngModel)]="reportSupplierId"
+            name="reportSupplierId"
+          >
+            <option [ngValue]="null">-- Select Supplier --</option>
+            <option
+              *ngFor="let s of allSuppliers"
+              [ngValue]="s.id"
+            >
+              {{ s.name }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">From</label>
+          <input
+            type="date"
+            class="form-control"
+            [(ngModel)]="reportFrom"
+            name="reportFrom"
+          />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">To</label>
+          <input
+            type="date"
+            class="form-control"
+            [(ngModel)]="reportTo"
+            name="reportTo"
+          />
+        </div>
+        <div class="col-md-2 d-grid">
+          <button
+            class="btn btn-primary"
+            (click)="generateSupplierReport()"
+            [disabled]="reportLoading"
+          >
+            {{ reportLoading ? 'Generating...' : 'Generate' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="mt-3 d-flex justify-content-end" *ngIf="reportData.length">
+  <button class="btn btn-danger btn-sm me-2" (click)="exportSupplierReportPdf()">
+    <i class="bi bi-file-earmark-pdf"></i> PDF
+  </button>
+
+  <button class="btn btn-outline-success btn-sm" (click)="exportSupplierReportExcel()">
+    Excel
+  </button>
+</div>
+
+
+      <!-- KPI CARDS -->
+      <div class="row mt-3" *ngIf="reportData.length">
+        <div class="col-md-3 mb-2">
+          <div class="card border-success">
+            <div class="card-body text-center">
+              <div class="fw-bold text-muted">Avg On-Time Delivery</div>
+              <div class="fs-4">{{ reportKpi.avgDelivery }}%</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3 mb-2">
+          <div class="card border-danger">
+            <div class="card-body text-center">
+              <div class="fw-bold text-muted">Avg Defect Rate</div>
+              <div class="fs-4">{{ reportKpi.avgDefects }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3 mb-2">
+          <div class="card border-info">
+            <div class="card-body text-center">
+              <div class="fw-bold text-muted">Avg Lead Time (days)</div>
+              <div class="fs-4">{{ reportKpi.avgLeadTime }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3 mb-2">
+          <div class="card border-warning">
+            <div class="card-body text-center">
+              <div class="fw-bold text-muted">Avg Rating</div>
+              <div class="fs-4">{{ reportKpi.avgRating }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHART -->
+      <div class="mt-4" *ngIf="reportData.length">
+        <h6>Trend Chart</h6>
+        <canvas id="supplierPerfChart"></canvas>
+      </div>
+
+      <!-- TABLE -->
+      <div class="mt-4" *ngIf="reportData.length">
+        <h6>Detail Records</h6>
+        <table class="table table-sm table-bordered">
+          <thead>
+            <tr>
+              <th>Period Start</th>
+              <th>Period End</th>
+              <th>On-Time Delivery %</th>
+              <th>Defect Rate</th>
+              <th>Avg Lead Time</th>
+              <th>Rating</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of reportData">
+              <td>{{ p.periodStart }}</td>
+              <td>{{ p.periodEnd }}</td>
+              <td>{{ p.onTimeDeliveryPercent }}</td>
+              <td>{{ p.defectRate }}</td>
+              <td>{{ p.averageLeadTime }}</td>
+              <td>{{ p.rating }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- NO DATA -->
+      <div class="mt-3 text-muted text-center" *ngIf="!reportData.length && !reportLoading">
+        No report data. Select supplier and date range, then click Generate.
       </div>
     </div>
   </div>

@@ -14,6 +14,7 @@ import {
 
 import { Subject, debounceTime } from 'rxjs';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import Chart from 'chart.js/auto';
 
 @Component({
   selector: 'app-supplier-management',
@@ -24,6 +25,9 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 export class SupplierManagementComponent implements OnInit {
   suppliers: Supplier[] = [];
   pagedSuppliers: Supplier[] = [];
+
+  // For reports we want all suppliers (not just current page)
+  allSuppliers: Supplier[] = [];
 
   search = '';
   searchSubject = new Subject<string>();
@@ -48,6 +52,10 @@ export class SupplierManagementComponent implements OnInit {
   newPerformance: Performance = {};
   newPayment: Payment = {};
 
+  // Payment editing
+  editingPaymentId: number | null = null;
+  editingPayment: Payment = {} as Payment;
+
   // Contract upload
   selectedContractFile?: File;
   contractEffectiveDate = '';
@@ -60,7 +68,7 @@ export class SupplierManagementComponent implements OnInit {
   previewContract: Contract | null = null;
   previewUrl: SafeResourceUrl | null = null;
 
-  // Simple role-based control (you can wire this to real auth later)
+  // Simple role-based control
   currentUserRole: string = 'PROCUREMENT_OFFICER';
   accessRoles: string[] = ['ADMIN', 'PROC_MANAGER', 'PROCUREMENT_OFFICER', 'VIEWER'];
 
@@ -68,6 +76,24 @@ export class SupplierManagementComponent implements OnInit {
   contractSearch: string = '';
   contractSortField: 'file' | 'effective' | 'expiry' | 'version' = 'version';
   contractSortDir: 'asc' | 'desc' = 'desc';
+
+  // ----------------------------
+  // SUPPLIER PERFORMANCE REPORT
+  // ----------------------------
+  reportSupplierId: number | null = null;
+  reportFrom: string = '';
+  reportTo: string = '';
+  reportData: Performance[] = [];
+  reportLoading = false;
+
+  reportKpi = {
+    avgDelivery: 0,
+    avgDefects: 0,
+    avgLeadTime: 0,
+    avgRating: 0
+  };
+
+  private perfChart: Chart | null = null;
 
   constructor(
     private supplierService: SupplierService,
@@ -87,12 +113,10 @@ export class SupplierManagementComponent implements OnInit {
     });
 
     this.loadSuppliers();
+    this.loadAllSuppliersForReport();
   }
 
-  onSearchChange(v: string) {
-    this.searchSubject.next(v);
-  }
-
+  // Load paged suppliers for table
   loadSuppliers() {
     this.supplierService.getSuppliers(this.search, this.page, this.size).subscribe({
       next: (res) => {
@@ -101,6 +125,19 @@ export class SupplierManagementComponent implements OnInit {
         this.pagedSuppliers = this.suppliers;
       }
     });
+  }
+
+  // Load many suppliers for report dropdown (large page size)
+  loadAllSuppliersForReport() {
+    this.supplierService.getSuppliers('', 0, 1000).subscribe({
+      next: (res) => {
+        this.allSuppliers = res.content || [];
+      }
+    });
+  }
+
+  onSearchChange(v: string) {
+    this.searchSubject.next(v);
   }
 
   // ------------------------------
@@ -113,6 +150,10 @@ export class SupplierManagementComponent implements OnInit {
     this.resetTabsData();
     this.activeTab = 'details';
     this.showModal = true;
+
+    // For new supplier, clear report context
+    this.reportSupplierId = null;
+    this.clearReport();
   }
 
   openEditSupplier(s: Supplier) {
@@ -122,11 +163,22 @@ export class SupplierManagementComponent implements OnInit {
     this.activeTab = 'details';
     this.showModal = true;
 
+    // When editing a supplier, default reports to this supplier
+    this.reportSupplierId = s.id ?? null;
+
+    // default date range: last 30 days
+    const to = new Date();
+    const from = new Date();
+    from.setDate(to.getDate() - 30);
+    this.reportFrom = from.toISOString().slice(0, 10);
+    this.reportTo = to.toISOString().slice(0, 10);
+
     if (s.id) {
       this.loadContacts(s.id);
       this.loadPerformance(s.id);
       this.loadPayments(s.id);
       this.loadContracts(s.id);
+      this.clearReport();
     }
   }
 
@@ -228,6 +280,44 @@ export class SupplierManagementComponent implements OnInit {
         this.newPayment = {};
       });
   }
+
+  startEditPayment(p: Payment) {
+    if (!p.id) return;
+    this.editingPaymentId = p.id;
+    this.editingPayment = { ...p };
+  }
+
+  cancelEditPayment() {
+    this.editingPaymentId = null;
+    this.editingPayment = {} as Payment;
+  }
+
+  savePaymentEdit() {
+    if (!this.currentSupplier.id || !this.editingPaymentId) return;
+
+    this.supplierService
+      .updatePayment(this.currentSupplier.id, this.editingPayment)
+      .subscribe((updated: Payment) => {
+        const idx = this.payments.findIndex((x) => x.id === updated.id);
+        if (idx !== -1) {
+          this.payments[idx] = updated;
+        }
+        this.cancelEditPayment();
+      });
+  }
+
+  deletePayment(p: Payment) {
+    if (!p.id || !this.currentSupplier.id) return;
+    if (!confirm('Delete this payment?')) return;
+
+    this.supplierService.deletePayment(this.currentSupplier.id, p.id).subscribe(() => {
+      this.payments = this.payments.filter((x) => x.id !== p.id);
+    });
+  }
+
+  // ------------------------------
+  // Pagination
+  // ------------------------------
 
   nextPage() {
     if (this.page + 1 < this.totalPages) {
@@ -517,4 +607,163 @@ export class SupplierManagementComponent implements OnInit {
     if (!url) return '';
     return url.split('/').pop() || '';
   }
+
+  // ---------------------------------
+  // SUPPLIER PERFORMANCE REPORT LOGIC
+  // ---------------------------------
+
+  clearReport() {
+    this.reportData = [];
+    this.reportKpi = {
+      avgDelivery: 0,
+      avgDefects: 0,
+      avgLeadTime: 0,
+      avgRating: 0
+    };
+    if (this.perfChart) {
+      this.perfChart.destroy();
+      this.perfChart = null;
+    }
+  }
+
+  generateSupplierReport() {
+    if (!this.reportSupplierId || !this.reportFrom || !this.reportTo) {
+      alert('Please select supplier and date range.');
+      return;
+    }
+
+    this.reportLoading = true;
+
+    this.supplierService
+      .getPerformanceReport(this.reportSupplierId, this.reportFrom, this.reportTo)
+      .subscribe({
+        next: (data: Performance[]) => {
+          this.reportData = data || [];
+          this.computeReportKpi();
+          this.buildPerformanceChart();
+        },
+        error: () => {
+          this.reportLoading = false;
+        },
+        complete: () => {
+          this.reportLoading = false;
+        }
+      });
+  }
+
+  computeReportKpi() {
+    if (!this.reportData.length) {
+      this.reportKpi = {
+        avgDelivery: 0,
+        avgDefects: 0,
+        avgLeadTime: 0,
+        avgRating: 0
+      };
+      return;
+    }
+
+    let sumDelivery = 0;
+    let sumDefects = 0;
+    let sumLead = 0;
+    let sumRating = 0;
+    const n = this.reportData.length;
+
+    this.reportData.forEach((p) => {
+      sumDelivery += p.onTimeDeliveryPercent ?? 0;
+      sumDefects += p.defectRate ?? 0;
+      sumLead += p.averageLeadTime ?? 0;
+      sumRating += p.rating ?? 0;
+    });
+
+    this.reportKpi = {
+      avgDelivery: +(sumDelivery / n).toFixed(2),
+      avgDefects: +(sumDefects / n).toFixed(2),
+      avgLeadTime: +(sumLead / n).toFixed(2),
+      avgRating: +(sumRating / n).toFixed(2)
+    };
+  }
+
+  buildPerformanceChart() {
+    if (this.perfChart) {
+      this.perfChart.destroy();
+      this.perfChart = null;
+    }
+
+    if (!this.reportData.length) {
+      return;
+    }
+
+    const labels = this.reportData.map((p) => p.periodStart);
+    const deliveryData = this.reportData.map((p) => p.onTimeDeliveryPercent ?? 0);
+    const defectData = this.reportData.map((p) => p.defectRate ?? 0);
+    const leadTimeData = this.reportData.map((p) => p.averageLeadTime ?? 0);
+
+    const canvas: any = document.getElementById('supplierPerfChart');
+    if (!canvas) return;
+
+    this.perfChart = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'On-Time Delivery %',
+            data: deliveryData,
+            borderColor: 'blue',
+            tension: 0.2
+          },
+          {
+            label: 'Defect Rate',
+            data: defectData,
+            borderColor: 'red',
+            tension: 0.2
+          },
+          {
+            label: 'Avg Lead Time (days)',
+            data: leadTimeData,
+            borderColor: 'green',
+            tension: 0.2
+          }
+        ]
+      }
+    });
+  }
+
+  exportSupplierReportExcel() {
+    if (!this.reportSupplierId || !this.reportFrom || !this.reportTo) {
+      alert('Please select supplier and date range first.');
+      return;
+    }
+
+    this.supplierService
+      .downloadPerformanceReportExcel(this.reportSupplierId, this.reportFrom, this.reportTo)
+      .subscribe((blob: Blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'supplier_performance.xlsx';
+        a.click();
+        window.URL.revokeObjectURL(url);
+      });
+  }
+
+exportSupplierReportPdf() {
+  if (!this.reportSupplierId || !this.reportFrom || !this.reportTo) {
+    alert('Please select supplier and date range first.');
+    return;
+  }
+
+  this.supplierService
+    .downloadSingleSupplierPdf(this.reportSupplierId, this.reportFrom, this.reportTo)
+    .subscribe((blob: Blob) => {
+      const a = document.createElement('a');
+      const url = window.URL.createObjectURL(blob);
+      a.href = url;
+      a.download = `supplier_${this.reportSupplierId}_performance.pdf`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    });
+}
+
+
 }

@@ -647,3 +647,26 @@ input[type="checkbox"], .form-check-input{ accent-color: var(--brand-600); }
   background: #9aa7bd;
 }
 
+
+.inv-chart {
+  width: 100%;
+  display: block;
+}
+
+.trend-chart-wrapper {
+  width: 380px;          /* <<< SUPER SLIM */
+  margin: 0 auto;        /* center */
+  padding: 5px 0;
+}
+
+/* Make labels readable */
+.trend-chart-wrapper text {
+  font-size: 12px !important;
+}
+
+/* Slightly lift numbers */
+.ngx-charts-data-label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  transform: translateY(-6px) !important;
+}

@@ -12,29 +12,28 @@ import { debounceTime, Subject } from 'rxjs';
   styleUrls: ['./order-update.component.css']
 })
 export class UpdateOrderComponent implements OnInit {
+
   searchValue: string = '';
   orders: any[] = [];
   selectedOrder: any = null;
-  isEditMode: boolean = false;
+  isEditMode = false;
 
   productNames: string[] = [];
   rawMaterialNames: string[] = [];
 
-  currentPage: number = 1;
-  pageSize: number = 10;
-  totalPages: number = 1;
-  showPagination: boolean = false;
+  currentPage = 1;
+  pageSize = 10;
+  totalPages = 1;
+  showPagination = false;
 
   private searchSubject = new Subject<string>();
 
   constructor(private http: HttpClient) {
-    this.searchSubject.pipe(debounceTime(400)).subscribe((query) => {
+    this.searchSubject.pipe(debounceTime(400)).subscribe(query => {
       this.currentPage = 1;
-      if (query.trim()) {
-        this.searchOrder(query, 0);
-      } else {
-        this.loadOrders(0);
-      }
+      query.trim()
+        ? this.searchOrder(query, 0)
+        : this.loadOrders(0);
     });
   }
 
@@ -48,22 +47,27 @@ export class UpdateOrderComponent implements OnInit {
     return new HttpHeaders({ Authorization: `Bearer ${token}` });
   }
 
+  // ---------------- LOAD DROPDOWNS ----------------
   loadDropdownData() {
-    this.http.get<string[]>(`http://localhost:8099/api/purchase-orders/products/names`, {
-      headers: this.getAuthHeaders()
-    }).subscribe(data => this.productNames = data);
+    this.http.get<string[]>(`http://localhost:8099/api/purchase-orders/products/names`,
+      { headers: this.getAuthHeaders() }
+    ).subscribe(data => this.productNames = data);
 
-    this.http.get<string[]>(`http://localhost:8099/api/purchase-orders/raw-materials/names`, {
-      headers: this.getAuthHeaders()
-    }).subscribe(data => this.rawMaterialNames = data);
+    this.http.get<string[]>(`http://localhost:8099/api/purchase-orders/raw-materials/names`,
+      { headers: this.getAuthHeaders() }
+    ).subscribe(data => this.rawMaterialNames = data);
   }
 
+  // ---------------- LOAD ORDERS ----------------
   loadOrders(page: number = 0) {
-    this.http.get<any>(`http://localhost:8099/api/purchase-orders/search?page=${page}&size=${this.pageSize}`, {
-      headers: this.getAuthHeaders()
-    }).subscribe({
+    this.http.get<any>(`http://localhost:8099/api/purchase-orders/search?page=${page}&size=${this.pageSize}`,
+      { headers: this.getAuthHeaders() }
+    ).subscribe({
       next: (res) => {
-        this.orders = res.orders || [];
+
+        // FIX: remove rows where id is missing
+        this.orders = (res.orders || []).filter((o: any) => o.id != null);
+
         this.totalPages = res.totalPages || 1;
         this.currentPage = page + 1;
         this.showPagination = this.orders.length > 0 && this.totalPages > 1;
@@ -72,13 +76,17 @@ export class UpdateOrderComponent implements OnInit {
     });
   }
 
+  // ---------------- SEARCH ORDERS ----------------
   searchOrder(query: string, page: number = 0) {
     this.http.get<any>(
       `http://localhost:8099/api/purchase-orders/search?q=${encodeURIComponent(query)}&page=${page}&size=${this.pageSize}`,
       { headers: this.getAuthHeaders() }
     ).subscribe({
       next: (res) => {
-        this.orders = res.orders || [];
+
+        // FIX: remove rows where id is missing
+        this.orders = (res.orders || []).filter((o: any) => o.id != null);
+
         this.totalPages = res.totalPages || 1;
         this.currentPage = page + 1;
         this.showPagination = this.orders.length > 0 && this.totalPages > 1;
@@ -91,18 +99,18 @@ export class UpdateOrderComponent implements OnInit {
     this.searchSubject.next(value);
   }
 
-  // changePage(page: number) {
-  //   if (page >= 1 && page <= this.totalPages) {
-  //     if (this.searchValue.trim()) {
-  //       this.searchOrder(this.searchValue, page - 1);
-  //     } else {
-  //       this.loadOrders(page - 1);
-  //     }
-  //   }
-  // }
-
+  // ---------------- SELECT ORDER ----------------
   selectOrder(order: any) {
+
+    console.log("Selected row:", order);
+
     const id = order.id;
+
+    if (!id) {
+      alert("❌ ERROR: Order has no ID. Backend returned invalid row.");
+      return;
+    }
+
     this.http.get<any>(`http://localhost:8099/api/purchase-orders/${id}`, {
       headers: this.getAuthHeaders()
     }).subscribe({
@@ -110,7 +118,6 @@ export class UpdateOrderComponent implements OnInit {
         this.selectedOrder = fullOrder;
         this.isEditMode = false;
 
-        // 🟢 Load raw materials only for this supplier
         if (fullOrder.orderType === 'SUPPLIER') {
           this.fetchRawMaterialsBySupplier();
         }
@@ -130,13 +137,14 @@ export class UpdateOrderComponent implements OnInit {
     });
   }
 
+  // ---------------- SUPPLIER RAW MATERIALS ----------------
   fetchRawMaterialsBySupplier(): void {
     const supplierId = this.selectedOrder?.supplierId;
     if (!supplierId) return;
 
-    this.http.get<string[]>(`http://localhost:8099/api/raw-materials/names/by-supplier/${supplierId}`, {
-      headers: this.getAuthHeaders()
-    }).subscribe({
+    this.http.get<string[]>(`http://localhost:8099/api/raw-materials/names/by-supplier/${supplierId}`,
+      { headers: this.getAuthHeaders() }
+    ).subscribe({
       next: (materials) => this.rawMaterialNames = materials,
       error: () => this.rawMaterialNames = []
     });
@@ -151,6 +159,7 @@ export class UpdateOrderComponent implements OnInit {
     this.isEditMode = !this.isEditMode;
   }
 
+  // ---------------- ITEM CALCULATIONS ----------------
   onQuantityChange(i: number) {
     const item = this.selectedOrder.items[i];
     const qty = Number(item.quantity) || 0;
@@ -160,26 +169,26 @@ export class UpdateOrderComponent implements OnInit {
 
   onProductChange(i: number) {
     const item = this.selectedOrder.items[i];
-    if (item.productName) {
-      this.http.get<number>(`http://localhost:8099/api/purchase-orders/product/price/${item.productName}`, {
-        headers: this.getAuthHeaders()
-      }).subscribe(price => {
-        item.unitPrice = price || 0;
-        this.onQuantityChange(i);
-      });
-    }
+    if (!item.productName) return;
+
+    this.http.get<number>(`http://localhost:8099/api/purchase-orders/product/price/${item.productName}`,
+      { headers: this.getAuthHeaders() }
+    ).subscribe(price => {
+      item.unitPrice = price || 0;
+      this.onQuantityChange(i);
+    });
   }
 
   onRawMaterialChange(i: number) {
     const item = this.selectedOrder.items[i];
-    if (item.rawMaterialName) {
-      this.http.get<number>(`http://localhost:8099/api/purchase-orders/raw-material/price/${item.rawMaterialName}`, {
-        headers: this.getAuthHeaders()
-      }).subscribe(price => {
-        item.unitPrice = price || 0;
-        this.onQuantityChange(i);
-      });
-    }
+    if (!item.rawMaterialName) return;
+
+    this.http.get<number>(`http://localhost:8099/api/purchase-orders/raw-material/price/${item.rawMaterialName}`,
+      { headers: this.getAuthHeaders() }
+    ).subscribe(price => {
+      item.unitPrice = price || 0;
+      this.onQuantityChange(i);
+    });
   }
 
   addItem() {
@@ -198,9 +207,12 @@ export class UpdateOrderComponent implements OnInit {
   }
 
   calculateTotal(): number {
-    return this.selectedOrder?.items?.reduce((sum: number, item: any) => sum + (item.cost || 0), 0) || 0;
+    return this.selectedOrder?.items?.reduce((sum: number, item: any) =>
+      sum + (item.cost || 0), 0
+    ) || 0;
   }
 
+  // ---------------- UPDATE ORDER ----------------
   updateOrder() {
     if (!this.selectedOrder?.id) return;
 
@@ -244,11 +256,12 @@ export class UpdateOrderComponent implements OnInit {
     return d.toISOString().split('T')[0];
   }
 
+  // ---------------- INVOICE ----------------
   downloadInvoice(poId: number) {
-    this.http.get(`http://localhost:8099/api/purchase-orders/invoice/${poId}`, {
-      headers: this.getAuthHeaders(),
-      responseType: 'blob',
-    }).subscribe(blob => {
+    this.http.get(
+      `http://localhost:8099/api/purchase-orders/invoice/${poId}`,
+      { headers: this.getAuthHeaders(), responseType: 'blob' }
+    ).subscribe(blob => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -258,53 +271,48 @@ export class UpdateOrderComponent implements OnInit {
     });
   }
 
-
-get paginationRange(): (number | string)[] {
-  // Show all pages if only a few
-  if (this.totalPages <= 5) {
-    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
-  }
-
-  const delta = 1; // pages around current
-  const range: number[] = [];
-  const rangeWithDots: (number | string)[] = [];
-  let last: number | undefined;
-
-  for (let i = 1; i <= this.totalPages; i++) {
-    if (
-      i === 1 ||
-      i === this.totalPages ||
-      (i >= this.currentPage - delta && i <= this.currentPage + delta)
-    ) {
-      range.push(i);
+  // ---------------- PAGINATION ----------------
+  get paginationRange(): (number | string)[] {
+    if (this.totalPages <= 5) {
+      return Array.from({ length: this.totalPages }, (_, i) => i + 1);
     }
-  }
 
-  for (let page of range) {
-    if (last !== undefined) {
-      if (page - last === 2) {
-        rangeWithDots.push(last + 1);
-      } else if (page - last > 2) {
-        rangeWithDots.push('...');
+    const delta = 1;
+    const range: number[] = [];
+    const rangeWithDots: (number | string)[] = [];
+    let last: number | undefined;
+
+    for (let i = 1; i <= this.totalPages; i++) {
+      if (
+        i === 1 || i === this.totalPages ||
+        (i >= this.currentPage - delta && i <= this.currentPage + delta)
+      ) {
+        range.push(i);
       }
     }
-    rangeWithDots.push(page);
-    last = page;
+
+    for (let page of range) {
+      if (last !== undefined) {
+        if (page - last === 2) {
+          rangeWithDots.push(last + 1);
+        } else if (page - last > 2) {
+          rangeWithDots.push('...');
+        }
+      }
+      rangeWithDots.push(page);
+      last = page;
+    }
+
+    return rangeWithDots;
   }
 
-  return rangeWithDots;
-}
+  changePage(page: number | string) {
+    if (typeof page !== 'number') return;
 
-changePage(page: number | string) {
-  if (typeof page !== 'number') return; // ignore "..."
-  if (page >= 1 && page <= this.totalPages) {
-    if (this.searchValue.trim()) {
-      this.searchOrder(this.searchValue, page - 1);
-    } else {
-      this.loadOrders(page - 1);
+    if (page >= 1 && page <= this.totalPages) {
+      this.searchValue.trim()
+        ? this.searchOrder(this.searchValue, page - 1)
+        : this.loadOrders(page - 1);
     }
   }
-}
-
-
 }

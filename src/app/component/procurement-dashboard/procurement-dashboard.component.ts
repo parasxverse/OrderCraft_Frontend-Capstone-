@@ -8,26 +8,48 @@ import { AdminUserService } from '../../services/adminuserservice.service';
 import { OrderService } from '../../services/orderservice.service';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
 
+import {
+  SupplierService,
+  Supplier,
+  Performance
+} from '../../services/supplier.service';
+
+import { NgxChartsModule } from '@swimlane/ngx-charts';
+
+import { from, of } from 'rxjs';
+import { mergeMap, map, toArray, catchError, filter as rxFilter } from 'rxjs/operators';
+
+interface SupplierPerfSummary {
+  supplierId: number;
+  supplierName: string;
+  records: number;
+  avgDelivery: number;
+  avgDefect: number;
+  avgLeadTime: number;
+  avgRating: number;
+}
+
 @Component({
   selector: 'app-procurement-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, ProfileDialogComponent],
+  imports: [CommonModule, RouterModule, ProfileDialogComponent, NgxChartsModule],
   templateUrl: './procurement-dashboard.component.html',
   styleUrls: ['./procurement-dashboard.component.css']
 })
 export class ProcurementDashboardComponent implements OnInit {
+
   email = '';
   role = '';
+  Math = Math;
 
-  // header chip image (filename or url). We won't fetch it at init anymore.
   profileImage: string | null = null;
 
-  // KPI values
   totalOrders = 0;
   shippedOrders = 0;
   totalRevenue = 0;
   currency = 'INR';
 
+  // Sidebar menu
   actions = [
     { label: 'Create Purchase Order', route: 'create', icon: 'bi bi-plus-circle' },
     { label: 'Update Purchase Order', route: 'update', icon: 'bi bi-pencil-square' },
@@ -38,13 +60,34 @@ export class ProcurementDashboardComponent implements OnInit {
     { label: 'Track Order', route: 'track', icon: 'bi bi-truck' }
   ];
 
+  profileVisible = false;
+  profileUser: any | null = null;
+
+  // Supplier analytics
+  supplierAnalyticsLoading = false;
+  supplierPerfBySupplier: SupplierPerfSummary[] = [];
+
+  supplierOverall = {
+    avgDelivery: 0,
+    avgDefect: 0,
+    avgLeadTime: 0,
+    avgRating: 0
+  };
+
+  topDeliveryChartData: { name: string; value: number }[] = [];
+  riskySuppliersChartData: { name: string; value: number }[] = [];
+
+  highRiskSuppliers: SupplierPerfSummary[] = [];
+  bestSuppliers: SupplierPerfSummary[] = [];
+
   constructor(
     private auth: AuthService,
     private router: Router,
     private userService: AdminUserService,
     private sanitizer: DomSanitizer,
-    private orderService: OrderService
-  ) {}
+    private orderService: OrderService,
+    private supplierService: SupplierService
+  ) { }
 
   ngOnInit(): void {
     const tokenData = this.auth.getDecodedToken();
@@ -56,16 +99,17 @@ export class ProcurementDashboardComponent implements OnInit {
     this.email = tokenData.sub;
     this.role = tokenData.role;
 
-    // ❌ Removed eager call to /api/admin/users here
-    // We will fetch the profile only when the dialog is opened.
     this.prefetchAvatar();
-    // KPIs
     this.loadKpis();
-    // Revenue
     this.loadRevenue();
+
+    // Load analytics
+    this.loadSupplierAnalytics();
   }
 
-  /** Pull orders and compute totals for KPI cards (robust for many API shapes). */
+  // -----------------------------
+  //        ORDER KPIS
+  // -----------------------------
   private loadKpis(): void {
     this.orderService.getAllPurchaseOrders().subscribe({
       next: (resp: any) => {
@@ -73,13 +117,10 @@ export class ProcurementDashboardComponent implements OnInit {
         this.totalOrders = list.length;
 
         const shippedSet = new Set(['SHIPPED', 'DISPATCHED', 'DELIVERED', 'OUT_FOR_DELIVERY']);
+
         this.shippedOrders = list.filter((o: any) => {
           const status =
-            (o?.status ??
-             o?.orderStatus ??
-             o?.shippingStatus ??
-             o?.currentStatus ??
-             '')
+            (o?.status ?? o?.orderStatus ?? o?.shippingStatus ?? o?.currentStatus ?? '')
               .toString()
               .toUpperCase()
               .trim();
@@ -93,9 +134,9 @@ export class ProcurementDashboardComponent implements OnInit {
     });
   }
 
-  /** Pull total revenue if the service exposes it; otherwise keep defaults. */
   private loadRevenue(): void {
     const svc: any = this.orderService as any;
+
     if (typeof svc.getTotalRevenue === 'function') {
       svc.getTotalRevenue().subscribe({
         next: (r: any) => {
@@ -104,28 +145,26 @@ export class ProcurementDashboardComponent implements OnInit {
         },
         error: () => {
           this.totalRevenue = 0;
-          // leave currency as-is
         }
       });
     }
   }
 
-  /** Normalizes common API response shapes into an array. */
   private extractList(resp: any): any[] {
     if (Array.isArray(resp)) return resp;
-    if (resp?.data && Array.isArray(resp.data)) return resp.data;
-    if (resp?.content && Array.isArray(resp.content)) return resp.content;
-    if (resp?.items && Array.isArray(resp.items)) return resp.items;
+    if (resp?.data     && Array.isArray(resp.data)) return resp.data;
+    if (resp?.content  && Array.isArray(resp.content)) return resp.content;
+    if (resp?.items    && Array.isArray(resp.items)) return resp.items;
     return [];
   }
 
-  // ProcurementDashboardComponent.ts
+  // -----------------------------
+  //      PROFILE HANDLING
+  // -----------------------------
   getImageUrl(filename: string): string {
-    // was: /api/admin/users/image
     return this.userService.getPublicImageUrl(filename);
   }
 
-  /** Accepts either a raw filename or a full URL and returns SafeUrl */
   getSafeUrl(value: string | null | undefined): SafeUrl {
     if (!value) return this.sanitizer.bypassSecurityTrustUrl('');
     const isAbsolute = /^https?:\/\//i.test(value) || value.startsWith('data:');
@@ -133,50 +172,268 @@ export class ProcurementDashboardComponent implements OnInit {
     return this.sanitizer.bypassSecurityTrustUrl(url);
   }
 
-  logout(): void {
-    this.auth.logout();
-  }
-
-  // -------- Profile dialog (lazy fetch) --------
-  profileVisible = false;
-  profileUser: any | null = null;
-
-  // Always refetch when the dialog opens
   private prefetchAvatar(): void {
     this.userService.getMyProfile().subscribe({
       next: me => { this.profileImage = me?.profileImg ?? null; },
-      error: () => { this.profileImage = null; }   // silent fallback
+      error: () => { this.profileImage = null; }
     });
   }
 
   openProfile() {
     this.profileVisible = true;
+
     this.userService.getMyProfile().subscribe(me => {
-      this.profileUser  = me || null;
+      this.profileUser = me || null;
       this.profileImage = me?.profileImg ?? null;
     });
   }
 
   onProfileSaved(updated?: any) {
-    if (updated) {                    // dialog emits updated user
-      this.profileUser  = updated;
+    if (updated) {
+      this.profileUser = updated;
       this.profileImage = updated?.profileImg ?? null;
       return;
     }
+
     this.userService.getMyProfile().subscribe(me => {
-      this.profileUser  = me || null;
+      this.profileUser = me || null;
       this.profileImage = me?.profileImg ?? null;
     });
   }
 
-  /** Small helper to render currency sign for the revenue card */
+  logout(): void {
+    this.auth.logout();
+  }
+
   currencySymbol(c: string): string {
     switch ((c || '').toUpperCase()) {
       case 'INR': return '₹';
       case 'USD': return '$';
       case 'EUR': return '€';
       case 'GBP': return '£';
-      default:    return '$';
+      default: return '$';
     }
+  }
+
+  // -----------------------------
+  //     SUPPLIER ANALYTICS
+  // -----------------------------
+  private loadSupplierAnalytics(): void {
+    this.supplierAnalyticsLoading = true;
+
+    this.supplierService.getSuppliers('', 0, 500).subscribe({
+      next: res => {
+        const suppliers: Supplier[] = res?.content ?? [];
+        if (!suppliers.length) {
+          this.supplierAnalyticsLoading = false;
+          return;
+        }
+        this.buildSupplierPerfFromList(suppliers);
+      },
+      error: () => {
+        this.supplierAnalyticsLoading = false;
+      }
+    });
+  }
+
+  private buildSupplierPerfFromList(suppliers: Supplier[]): void {
+    from(suppliers).pipe(
+      mergeMap(
+        (s: Supplier) => {
+          if (!s.id) return of(null);
+
+          return this.supplierService.getPerformanceHistory(s.id).pipe(
+            map((perfs: Performance[]) => this.computeSupplierPerfSummary(s, perfs)),
+            catchError(() => of(null))
+          );
+        },
+        8
+      ),
+      rxFilter((x): x is SupplierPerfSummary => x !== null),
+      toArray()
+    ).subscribe({
+      next: summaries => {
+        this.supplierPerfBySupplier = summaries;
+        this.buildSupplierAnalyticsViews();
+      },
+      error: () => {
+        this.supplierAnalyticsLoading = false;
+      },
+      complete: () => {
+        this.supplierAnalyticsLoading = false;
+      }
+    });
+  }
+
+  private computeSupplierPerfSummary(supplier: Supplier, perfs: Performance[]): SupplierPerfSummary {
+    const supplierName = supplier.name ?? `Supplier #${supplier.id}`;
+
+    if (!perfs || !perfs.length) {
+      return {
+        supplierId: supplier.id ?? 0,
+        supplierName,
+        records: 0,
+        avgDelivery: 0,
+        avgDefect: 0,
+        avgLeadTime: 0,
+        avgRating: 0
+      };
+    }
+
+    let sumDel = 0, sumDef = 0, sumLead = 0, sumRating = 0;
+
+    perfs.forEach(p => {
+      sumDel += p.onTimeDeliveryPercent ?? 0;
+      sumDef += p.defectRate ?? 0;
+      sumLead += p.averageLeadTime ?? 0;
+      sumRating += p.rating ?? 0;
+    });
+
+    const n = perfs.length;
+
+    return {
+      supplierId: supplier.id ?? 0,
+      supplierName,
+      records: n,
+      avgDelivery: +(sumDel / n).toFixed(2),
+      avgDefect: +(sumDef / n).toFixed(2),
+      avgLeadTime: +(sumLead / n).toFixed(2),
+      avgRating: +(sumRating / n).toFixed(2)
+    };
+  }
+
+  private buildSupplierAnalyticsViews(): void {
+    const withData = this.supplierPerfBySupplier.filter(s => s.records > 0);
+
+    if (!withData.length) {
+      this.supplierOverall = {
+        avgDelivery: 0,
+        avgDefect: 0,
+        avgLeadTime: 0,
+        avgRating: 0
+      };
+      this.topDeliveryChartData = [];
+      this.riskySuppliersChartData = [];
+      this.highRiskSuppliers = [];
+      this.bestSuppliers = [];
+      return;
+    }
+
+    let totalRecords = 0;
+    let sumDel = 0, sumDef = 0, sumLead = 0, sumRating = 0;
+
+    withData.forEach(s => {
+      totalRecords += s.records;
+      sumDel += s.avgDelivery * s.records;
+      sumDef += s.avgDefect * s.records;
+      sumLead += s.avgLeadTime * s.records;
+      sumRating += s.avgRating * s.records;
+    });
+
+    this.supplierOverall = {
+      avgDelivery: +(sumDel / totalRecords).toFixed(2),
+      avgDefect: +(sumDef / totalRecords).toFixed(2),
+      avgLeadTime: +(sumLead / totalRecords).toFixed(2),
+      avgRating: +(sumRating / totalRecords).toFixed(2)
+    };
+
+    // Charts
+    this.topDeliveryChartData = [...withData]
+      .sort((a, b) => b.avgDelivery - a.avgDelivery)
+      .slice(0, 5)
+      .map(s => ({ name: s.supplierName, value: s.avgDelivery }));
+
+    this.riskySuppliersChartData = [...withData]
+      .sort((a, b) => b.avgDefect - a.avgDefect)
+      .slice(0, 5)
+      .map(s => ({ name: s.supplierName, value: s.avgDefect }));
+
+    // Tables
+    this.highRiskSuppliers = withData
+      .filter(s => s.avgDefect >= 5)
+      .sort((a, b) => b.avgDefect - a.avgDefect)
+      .slice(0, 10);
+
+    this.bestSuppliers = withData
+      .filter(s => s.avgDelivery >= 90 && s.avgRating >= 4)
+      .sort((a, b) => b.avgDelivery - a.avgDelivery)
+      .slice(0, 10);
+  }
+
+  // -----------------------------
+  //    EXPORT FUNCTIONS
+  // -----------------------------
+  exportAnalyticsCsv(): void {
+  const rows: string[][] = [];
+
+  // Header
+  rows.push([
+    'Supplier',
+    'Avg Delivery %',
+    'Avg Defect %',
+    'Avg Lead Time',
+    'Avg Rating'
+  ]);
+
+  // Body
+  this.supplierPerfBySupplier.forEach(s => {
+    rows.push([
+      s.supplierName?.toString() ?? '',
+      s.avgDelivery.toString(),
+      s.avgDefect.toString(),
+      s.avgLeadTime.toString(),
+      s.avgRating.toString()
+    ]);
+  });
+
+  // Convert to CSV format
+  const csvContent = rows.map(r => r.join(',')).join('\n');
+
+  // Download
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `supplier-analytics-${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+
+
+  exportAnalyticsPdf() {
+
+  const payload = {
+    overall: this.supplierOverall,
+    suppliers: this.supplierPerfBySupplier
+  };
+
+  fetch('http://localhost:8099/api/reports/supplier-analytics/export/pdf', {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(payload)
+  })
+  .then(res => res.blob())
+  .then(blob => {
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = `supplier_analytics_report.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  })
+  .catch(() => alert('Failed to download PDF report'));
+}
+
+
+  // -----------------------------
+  //     ROUTER HELPER
+  // -----------------------------
+  isAnalyticsPage(): boolean {
+    return this.router.url.includes('/procurement/analytics');
   }
 }

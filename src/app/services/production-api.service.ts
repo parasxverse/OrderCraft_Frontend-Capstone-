@@ -65,6 +65,38 @@ export interface ShortageItem {
   available: number;
 }
 
+
+export interface ProductionTimelineTaskView {
+  id: number;
+  scheduleId: number;
+  name: string;
+  unitName?: string;
+  machineCode?: string;
+  workerName?: string;
+  status?: string;
+  percentComplete?: number;
+  plannedStart?: string;
+  plannedEnd?: string;
+  dueAt?: string;
+}
+
+export interface ProductionTimelineView {
+  scheduleId: number;
+  productName: string;
+  start: string;
+  end?: string;
+  quantity: number;
+  tasks: ProductionTimelineTaskView[];
+}
+
+export interface ProductionSummaryVM {
+  totalTasks: number;
+  completed: number;
+  delayed: number;
+  completionRate: number;
+}
+
+
 /* ================== Service ================== */
 @Injectable({ providedIn: 'root' })
 export class ProductionApiService {
@@ -188,6 +220,32 @@ downloadReportFile(format: 'pdf' | 'xlsx' | 'csv', from?: string, to?: string) {
       this.http.post<ProductionTask>(`${this.baseUrl}/api/production/tasks/${taskId}/deadline`, { dueAt })
     );
   }
+
+
+  // ---------- REPORTING (timeline + summary) using /api/reports ----------
+  /**
+   * GET /api/reports/timeline?from=&to=
+   * from/to: ISO strings like 2024-01-01T00:00
+   */
+  getProductionTimeline(from: string, to: string) {
+    const params: any = { from, to };
+    return firstValueFrom(
+      this.http.get<ProductionTimelineView[]>(`${this.baseUrl}/api/reports/timeline`, { params })
+    );
+  }
+
+  /**
+   * GET /api/reports/summary?from=&to=
+   */
+  getProductionSummary(from: string, to: string) {
+    const params: any = { from, to };
+    return firstValueFrom(
+      this.http.get<ProductionSummaryVM>(`${this.baseUrl}/api/reports/summary`, { params })
+    );
+  }
+
+
+
 
   // ---------- Reports ----------
   timeline(scheduleId: number) {
