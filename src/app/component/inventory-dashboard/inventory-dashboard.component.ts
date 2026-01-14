@@ -1509,18 +1509,25 @@ clearReturnFilters(): void {
   cancelAddRaw() { this.addRawVisible = false; }
 
   private loadSuppliers() {
-    this.api.getSuppliers().subscribe({
-      next: (rows) => {
-        this.suppliers = (rows || []).sort((a, b) =>
-          (a.name || '').localeCompare(b.name || '')
-        );
-      },
-      error: (e: any) => {
-        console.error(e);
-        this.rawErr = e?.error?.message || 'Failed to load suppliers';
-      }
-    });
-  }
+  this.api.getSuppliers().subscribe({
+    next: (res: any) => {
+      const rows: SupplierVM[] = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.content)
+          ? res.content
+          : [];
+
+      this.suppliers = rows.sort((a: SupplierVM, b: SupplierVM) =>
+        (a.name || '').localeCompare(b.name || '')
+      );
+    },
+    error: (e: any) => {
+      console.error(e);
+      this.rawErr = e?.error?.message || 'Failed to load suppliers';
+    }
+  });
+}
+
 
   private sanitizeNewRaw(r: typeof this.newRaw) {
     return {
@@ -2668,38 +2675,36 @@ clearReturnFilters(): void {
       return;
     }
 
-    const neededByIso = this.toIsoOrNull(this.manualReq.neededBy);
+    const neededByIso = this.manualReq.neededBy
+    ? new Date(this.manualReq.neededBy + 'T00:00:00').toISOString()
+    : null;
 
     const payload = {
       productId: pid,
       productName: (this.manualReq.productName || '').trim() || undefined,
       quantity: qty,
       reason: (this.manualReq.reason || 'MANUAL').toUpperCase(),
-      neededBy: neededByIso ?? undefined,
+      neededBy: neededByIso,
       requestedBy: this.email,
     };
 
     this.manualReqSubmitting = true;
-    const svc: any = this.api as any;
-    const call$ =
-      typeof svc.createProductionRequest === 'function'
-        ? svc.createProductionRequest(payload)
-        : svc.requestProduction(payload.productId, payload.quantity, payload.reason);
 
-    call$.subscribe({
-      next: (res: any) => {
-        const id = res?.id ?? res?.data ?? '';
-        this.manualReqMsg = `Production request created${id ? ' (#' + id + ')' : ''}.`;
-        this.manualReqSubmitting = false;
-        this.manualReqVisible = false;
-        this.refreshAll();
-      },
-      error: (e: any) => {
-        this.manualReqErr =
-          e?.error?.message || e?.message || 'Failed to create production request';
-        this.manualReqSubmitting = false;
-      },
-    });
+this.api.createProductionRequest(payload).subscribe({
+  next: (res: any) => {
+    const id = res?.id ?? '';
+    this.manualReqMsg = `Production request created${id ? ' (#' + id + ')' : ''}.`;
+    this.manualReqSubmitting = false;
+    this.manualReqVisible = false;
+    this.refreshAll();
+  },
+  error: (e: any) => {
+    this.manualReqErr =
+      e?.error?.message || e?.message || 'Failed to create production request';
+    this.manualReqSubmitting = false;
+  },
+});
+
   }
 
 

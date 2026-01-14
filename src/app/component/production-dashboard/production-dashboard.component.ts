@@ -292,13 +292,15 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
       dueDate: toIsoOrUndefined(this.createSched.end),
     };
 
-    await this.api.createScheduleFromRequest(body);
-    this.ok('✅ Schedule created and task auto-assigned!');
+    // ✅ CAPTURE RESPONSE
+    const schedule = await this.api.createScheduleFromRequest(body);
 
-    // reload everything
+    this.ok(`✅ Schedule #${schedule.id} created successfully`);
+
+    // ✅ RELOAD ONLY WHAT MATTERS
     await this.loadSchedules();
     await this.loadRequests();
-    await this.loadTasks();
+    await this.loadTasksForSchedule(schedule.id);
 
     // refresh belt loads
     for (const u of this.units) {
@@ -306,16 +308,18 @@ export class ProductionDashboardComponent implements OnInit, OnDestroy {
       this.beltLoad[u.unitName] = res || 0;
     }
 
-    // refresh active schedules for product
+    // refresh active schedules
     this.activeSchedules = this.schedules.filter(
       s =>
         s.productId === this.selectedRequest?.productId &&
         (!s.endDate || new Date(s.endDate) > new Date())
     );
+
   } catch (e: any) {
     this.err(e);
   }
 }
+
 
   /* ----------------- TASK ACTIONS ----------------- */
   async onAssignTask() {
@@ -532,5 +536,30 @@ get filteredRecentTasks(): ProductionTask[] {
   return list;
 }
 
+
+private async loadTasksForSchedule(scheduleId: number) {
+  this.tasks = await this.api.listTasksBySchedule(scheduleId).catch(() => []);
+
+  const status = (t: any) => (t.status || '').toUpperCase();
+
+  this.tasks = this.tasks.map(t => ({
+    ...t,
+    unitName: t.unitName ?? 'UNASSIGNED',
+    machineCode: t.machineCode ?? '-',
+    workerName: t.workerName ?? '-',
+  }));
+
+  this.plannedTasks = this.tasks.filter(t =>
+    ['PLANNED', 'RELEASED'].includes(status(t))
+  );
+
+  this.activeOrOngoingTasks = this.tasks.filter(t =>
+    ['IN_PROGRESS', 'QA', 'RELEASED', 'PLANNED'].includes(status(t))
+  );
+
+  this.allUpdatableTasks = this.tasks.filter(t =>
+    ['PLANNED', 'IN_PROGRESS', 'QA', 'DELAYED'].includes(status(t))
+  );
+}
 
 }

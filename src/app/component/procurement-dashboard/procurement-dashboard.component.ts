@@ -7,6 +7,8 @@ import { AuthService } from '../../services/authservice.service';
 import { AdminUserService } from '../../services/adminuserservice.service';
 import { OrderService } from '../../services/orderservice.service';
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
+import { NotificationService, AdminNotification } from '../../services/notification.service';
+
 
 import {
   SupplierService,
@@ -18,6 +20,7 @@ import { NgxChartsModule } from '@swimlane/ngx-charts';
 
 import { from, of } from 'rxjs';
 import { mergeMap, map, toArray, catchError, filter as rxFilter } from 'rxjs/operators';
+import { FormsModule } from '@angular/forms';
 
 interface SupplierPerfSummary {
   supplierId: number;
@@ -32,7 +35,7 @@ interface SupplierPerfSummary {
 @Component({
   selector: 'app-procurement-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, ProfileDialogComponent, NgxChartsModule],
+  imports: [CommonModule, RouterModule, ProfileDialogComponent, NgxChartsModule,FormsModule],
   templateUrl: './procurement-dashboard.component.html',
   styleUrls: ['./procurement-dashboard.component.css']
 })
@@ -49,6 +52,24 @@ export class ProcurementDashboardComponent implements OnInit {
   totalRevenue = 0;
   currency = 'INR';
 
+  // --- REPORT FILTERS FOR PDF / EXCEL ---
+selectedSupplierId: number | null = null;
+fromDate: string = '';
+toDate: string = '';
+
+// ---------- CHART FORMATTERS ----------
+percentTick = (value: number): string => `${value}%`;
+
+deliveryColor = {
+  domain: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444']
+};
+
+defectColor = {
+  domain: ['#ef4444', '#f97316', '#facc15', '#22c55e']
+};
+
+
+
   // Sidebar menu
   actions = [
     { label: 'Create Purchase Order', route: 'create', icon: 'bi bi-plus-circle' },
@@ -62,6 +83,11 @@ export class ProcurementDashboardComponent implements OnInit {
 
   profileVisible = false;
   profileUser: any | null = null;
+
+  notifications: AdminNotification[] = [];
+  unreadNotificationCount = 0;
+  notificationOpen = false;
+
 
   // Supplier analytics
   supplierAnalyticsLoading = false;
@@ -86,7 +112,8 @@ export class ProcurementDashboardComponent implements OnInit {
     private userService: AdminUserService,
     private sanitizer: DomSanitizer,
     private orderService: OrderService,
-    private supplierService: SupplierService
+    private supplierService: SupplierService,
+    private notificationService: NotificationService 
   ) { }
 
   ngOnInit(): void {
@@ -105,7 +132,41 @@ export class ProcurementDashboardComponent implements OnInit {
 
     // Load analytics
     this.loadSupplierAnalytics();
+    this.router.events.subscribe(() => {
+    if (!this.isAnalyticsPage()) {
+      this.resetFilters();
+    }
+  });
+
+  this.notificationService.loadAll();
+this.notificationService.connect();
+
+this.notificationService.getNotifications().subscribe(list => {
+
+  const procurementTypes = [
+    'ORDER_CREATED',
+    'ORDER_UPDATED',
+    'ORDER_CANCELLED',
+    'ORDER_SHIPPED',
+    'ORDER_DELIVERED',
+    'PAYMENT_CONFIRMED',
+    'SUPPLIER_ALERT'
+  ];
+
+  // ✅ Filter only procurement notifications
+  this.notifications = list.filter(n =>
+    procurementTypes.includes(n.type)
+  );
+
+  // ✅ Compute unread ONLY from filtered list
+  this.unreadNotificationCount =
+    this.notifications.filter(n => !n.read).length;
+});
+
+
   }
+
+ 
 
   // -----------------------------
   //        ORDER KPIS
@@ -402,33 +463,236 @@ export class ProcurementDashboardComponent implements OnInit {
 }
 
 
+exportAnalyticsPdf() {
 
-  exportAnalyticsPdf() {
+  if (!this.selectedSupplierId) {
+    alert("Please select a supplier.");
+    return;
+  }
 
-  const payload = {
-    overall: this.supplierOverall,
-    suppliers: this.supplierPerfBySupplier
-  };
+  if (!this.fromDate || !this.toDate) {
+    alert("Please select both From and To dates.");
+    return;
+  }
 
-  fetch('http://localhost:8099/api/reports/supplier-analytics/export/pdf', {
-    method: 'POST',
-    headers: { 
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload)
+  const params = new URLSearchParams({
+    supplierId: this.selectedSupplierId.toString(),
+    from: this.fromDate,
+    to: this.toDate
+  });
+
+  fetch(`http://localhost:8099/api/reports/supplier-performance/export/pdf?${params.toString()}`, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    }
   })
   .then(res => res.blob())
   .then(blob => {
     const a = document.createElement('a');
     const url = URL.createObjectURL(blob);
     a.href = url;
-    a.download = `supplier_analytics_report.pdf`;
+    a.download = 'supplier_performance.pdf';
     a.click();
     URL.revokeObjectURL(url);
   })
-  .catch(() => alert('Failed to download PDF report'));
+  .catch(() => alert('Failed to download PDF'));
 }
 
+exportAllSuppliersPdf() {
+
+  if (!this.fromDate || !this.toDate) {
+    alert("Please select both From and To dates.");
+    return;
+  }
+
+  const params = new URLSearchParams({
+    from: this.fromDate,
+    to: this.toDate
+  });
+
+  fetch(`http://localhost:8099/api/reports/supplier-performance/export/pdf/all?${params.toString()}`, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    }
+  })
+  .then(res => res.blob())
+  .then(blob => {
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = 'all_suppliers_performance.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
+  })
+  .catch(() => alert('Failed to download combined PDF'));
+}
+
+exportSingleSupplierCsv() {
+  if (!this.selectedSupplierId) {
+    alert("Please select a supplier.");
+    return;
+  }
+
+  if (!this.fromDate || !this.toDate) {
+    alert("Please select both From and To dates.");
+    return;
+  }
+
+  const params = new URLSearchParams({
+    supplierId: this.selectedSupplierId.toString(),
+    from: this.fromDate,
+    to: this.toDate
+  });
+
+  fetch(`http://localhost:8099/api/reports/supplier-performance?${params.toString()}`, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    }
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (!data || !data.length) {
+      alert("No data found for selected supplier.");
+      return;
+    }
+
+    const rows = [];
+    rows.push(["Period Start", "Period End", "Delivery %", "Defect %", "Lead Time", "Rating"]);
+
+    data.forEach((p: any) => {
+
+      rows.push([
+        p.periodStart,
+        p.periodEnd,
+        p.onTimeDeliveryPercent,
+        p.defectRate,
+        p.averageLeadTime,
+        p.rating
+      ]);
+    });
+
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+
+    link.href = url;
+    link.download = `supplier_${this.selectedSupplierId}_analytics.csv`;
+    link.click();
+
+    URL.revokeObjectURL(url);
+  });
+}
+
+exportAllSuppliersCsv() {
+
+  if (!this.fromDate || !this.toDate) {
+    alert("Please select both From and To dates.");
+    return;
+  }
+
+  fetch(`http://localhost:8099/api/suppliers/performance/all?from=${this.fromDate}&to=${this.toDate}`, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    }
+  })
+  .then(res => res.json())
+  .then(data => {
+
+    if (!data || !data.length) {
+      alert("No supplier performance available.");
+      return;
+    }
+
+    const rows = [];
+    rows.push(["Supplier", "Period Start", "Period End", "Delivery %", "Defect %", "Lead Time", "Rating"]);
+
+    data.forEach((p: any) => {
+
+      rows.push([
+        p.supplierName,
+        p.periodStart,
+        p.periodEnd,
+        p.onTimeDeliveryPercent,
+        p.defectRate,
+        p.averageLeadTime,
+        p.rating
+      ]);
+    });
+
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+
+    a.href = url;
+    a.download = "all_suppliers_analytics.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+  });
+}
+
+
+handlePdfExport() {
+  if (this.selectedSupplierId) {
+      // CASE: Specific supplier
+      this.exportAnalyticsPdf();  // your existing function
+  } else {
+      // CASE: All suppliers
+      this.exportAllSuppliersPdf();  
+  }
+
+  this.resetFilters();
+}
+
+handleCsvExport() {
+  if (this.selectedSupplierId) {
+    this.exportSingleSupplierCsv();
+  } else {
+    this.exportAllSuppliersCsv();
+  }
+
+  this.resetFilters();
+}
+
+resetFilters() {
+  this.selectedSupplierId = null;
+  this.fromDate = '';
+  this.toDate = '';
+}
+
+toggleNotificationPanel() {
+  this.notificationOpen = !this.notificationOpen;
+}
+
+markNotificationRead(n: AdminNotification) {
+  if (!n.id || n.read) return;
+
+  this.notificationService.markRead(n.id);
+
+  // 🔥 Update local state immediately
+  n.read = true;
+  this.unreadNotificationCount =
+    this.notifications.filter(x => !x.read).length;
+}
+
+markAllNotificationsRead() {
+  this.notifications
+    .filter(n => !n.read && n.id)
+    .forEach(n => {
+      this.notificationService.markRead(n.id!);
+      n.read = true;
+    });
+
+  this.unreadNotificationCount = 0;
+}
 
   // -----------------------------
   //     ROUTER HELPER
@@ -437,3 +701,5 @@ export class ProcurementDashboardComponent implements OnInit {
     return this.router.url.includes('/procurement/analytics');
   }
 }
+
+

@@ -145,7 +145,10 @@
               <td>{{ r.quantity }}</td>
               <td>{{ r.categoryName || '-' }}</td>
               <td>{{ r.reason }}</td>
-              <td>{{ r.neededBy || '-' }}</td>
+              <td>
+  {{ r.neededBy ? (r.neededBy | date:'dd/MM/yyyy') : '-' }}
+</td>
+
               <td>{{ r.requestedBy || '-' }}</td>
               <td>{{ r.status }}</td>
               <td><button class="btn primary" (click)="selectedRequestId=r.id; onSelectRequest()">Create Schedule</button></td>
@@ -232,10 +235,12 @@
     <label>
       Available Belts/Units
       <select [(ngModel)]="createSched.unitName">
-        <option *ngFor="let u of units" [ngValue]="u.unitName">
-          {{u.unitName}} (Cap: {{u.capacity}}, Active: {{beltLoad[u.unitName] || 0}})
-        </option>
-      </select>
+  <option value="">-- Select Unit --</option>
+  <option *ngFor="let u of units" [value]="u.unitName">
+    {{ u.unitName }} (Cap: {{u.capacity}}, Active: {{beltLoad[u.unitName] || 0}})
+  </option>
+</select>
+
     </label>
   </div>
   <ng-template #noUnits>

@@ -1,3 +1,4 @@
+
 <!-- Top App Bar -->
 <header class="appbar">
   <div class="brand">
@@ -6,9 +7,51 @@
   </div>
 
   <div class="appbar-actions">
-    <button class="icon-btn" aria-label="Notifications" type="button">
-      <i class="bi bi-bell"></i>
-    </button>
+    <button class="icon-btn position-relative"
+        aria-label="Notifications"
+        type="button"
+        (click)="toggleNotifications()">
+  <i class="bi bi-bell"></i>
+  <span class="notif-badge" *ngIf="unreadCount > 0">
+    {{ unreadCount }}
+  </span>
+</button>
+
+<div class="notif-panel" *ngIf="showNotifications">
+
+  <div *ngIf="notifications.length === 0" class="notif-empty">
+    No notifications
+  </div>
+
+  <ng-container *ngIf="groupedNotifications.today.length">
+    <div class="notif-title">Today</div>
+    <div *ngFor="let n of groupedNotifications.today"
+         class="notif-item"
+         [class.unread]="!n.read">
+      <div class="msg">{{ n.message }}</div>
+      <small>{{ n.createdAt | date:'shortTime' }}</small>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="groupedNotifications.yesterday.length">
+    <div class="notif-title">Yesterday</div>
+    <div *ngFor="let n of groupedNotifications.yesterday" class="notif-item">
+      <div class="msg">{{ n.message }}</div>
+      <small>{{ n.createdAt | date:'short' }}</small>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="groupedNotifications.older.length">
+    <div class="notif-title">Older</div>
+    <div *ngFor="let n of groupedNotifications.older" class="notif-item">
+      <div class="msg">{{ n.message }}</div>
+      <small>{{ n.createdAt | date:'short' }}</small>
+    </div>
+  </ng-container>
+
+</div>
+
+
 
     <!-- CLICK to edit profile -->
     <button class="user-chip" type="button" [title]="adminEmail" (click)="openProfile()">
@@ -142,8 +185,7 @@
           </div>
         </div>
 
-        <div class="kpi kpi-ghost"></div>
-        <div class="kpi kpi-ghost"></div>
+        
       </div>
 
       <!-- Chart -->
@@ -325,9 +367,21 @@
                   <button class="btn btn-sm p-0 border-0 text-primary" (click)="editUser(user)" title="Edit">
                     <i class="bi bi-pencil-square fs-6"></i>
                   </button>
-                  <button class="btn btn-sm p-0 border-0 text-warning" (click)="lockUnlockUser(user.id, user.accountLocked)" title="Lock/Unlock">
-                    <i class="bi bi-lock fs-6"></i>
-                  </button>
+                  <button
+                class="btn btn-sm p-0 border-0"
+                [disabled]="user.roleName === 'ADMIN'"
+                [ngClass]="user.roleName === 'ADMIN' ? 'text-secondary' : 'text-warning'"
+                (click)="lockUnlockUser(user)"
+                [title]="user.roleName === 'ADMIN' ? 'Admin cannot be locked' : 'Lock / Unlock user'">
+
+                <i class="bi"
+                  [ngClass]="{
+                    'bi-lock': !user.accountLocked,
+                    'bi-unlock': user.accountLocked
+                  }">
+                </i>
+              </button>
+
                   <button class="btn btn-sm p-0 border-0 text-danger" (click)="deleteUser(user.id)" title="Delete">
                     <i class="bi bi-trash fs-6"></i>
                   </button>
@@ -369,3 +423,4 @@
   (close)="profileVisible=false"
   (saved)="onProfileSaved(); profileVisible=false">
 </app-profile-dialog>
+

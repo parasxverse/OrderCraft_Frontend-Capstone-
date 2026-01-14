@@ -670,3 +670,15 @@ input[type="checkbox"], .form-check-input{ accent-color: var(--brand-600); }
   font-weight: 600 !important;
   transform: translateY(-6px) !important;
 }
+
+.card-elev .card-header .form-check-input{
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.card-elev .card-header .form-check-label{
+  cursor: pointer;
+  user-select: none;
+}
+

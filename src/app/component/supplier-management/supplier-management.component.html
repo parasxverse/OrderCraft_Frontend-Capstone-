@@ -32,7 +32,10 @@
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let s of pagedSuppliers">
+      <tr *ngFor="let s of pagedSuppliers"
+    style="cursor: pointer"
+    (click)="openViewSupplier(s)">
+
         <td>{{ s.id }}</td>
         <td>{{ s.name }}</td>
         <td>{{ s.phone || '—' }}</td>
@@ -49,12 +52,16 @@
 
         <td class="text-end">
           <div class="action-buttons">
-            <button class="btn btn-outline-primary btn-action-sm" (click)="openEditSupplier(s)">
-              ✏️
-            </button>
-            <button class="btn btn-outline-danger btn-action-sm" (click)="deleteSupplier(s.id)">
-              🗑
-            </button>
+            <button class="btn btn-outline-primary btn-action-sm"
+        (click)="openEditSupplier(s); $event.stopPropagation()">
+          ✏️
+        </button>
+
+        <button class="btn btn-outline-danger btn-action-sm"
+                (click)="deleteSupplier(s.id); $event.stopPropagation()">
+          🗑
+        </button>
+
           </div>
         </td>
       </tr>
@@ -85,7 +92,7 @@
 <div
   class="modal fade show d-block"
   tabindex="-1"
-  *ngIf="showModal"
+  *ngIf="showModal && editMode"
   style="background: rgba(0, 0, 0, 0.5)"
 >
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -905,6 +912,167 @@
     </div>
   </div>
 </div>
+
+<!-- ================= VIEW SUPPLIER MODAL ================= -->
+
+<div
+  class="modal fade show d-block"
+  tabindex="-1"
+  *ngIf="showModal && viewMode"
+  style="background: rgba(0,0,0,0.5)"
+>
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <!-- HEADER -->
+      <div class="modal-header bg-secondary text-white">
+        <h5 class="modal-title">View Supplier</h5>
+
+        <button
+          class="btn btn-light btn-sm me-2"
+          (click)="openEditSupplier(currentSupplier)"
+        >
+          ✏️ Edit
+        </button>
+
+        <button class="btn-close btn-close-white" (click)="showModal = false"></button>
+      </div>
+
+      <!-- TABS -->
+      <div class="modal-header tabs">
+        <button class="btn" [class.active]="activeTab === 'details'" (click)="activeTab = 'details'">Details</button>
+        <button class="btn" [class.active]="activeTab === 'contacts'" (click)="activeTab = 'contacts'">Contacts</button>
+        <button class="btn" [class.active]="activeTab === 'performance'" (click)="activeTab = 'performance'">Performance</button>
+        <button class="btn" [class.active]="activeTab === 'payments'" (click)="activeTab = 'payments'">Payments</button>
+        <button class="btn" [class.active]="activeTab === 'contracts'" (click)="activeTab = 'contracts'">Contracts</button>
+      </div>
+
+      <!-- BODY -->
+      <div class="modal-body">
+
+        <!-- DETAILS -->
+        <div *ngIf="activeTab === 'details'">
+          <div class="row mb-2">
+            <div class="col-md-6"><strong>Name:</strong> {{ currentSupplier.name }}</div>
+            <div class="col-md-6"><strong>Phone:</strong> {{ currentSupplier.phone }}</div>
+          </div>
+
+          <div class="row mb-2">
+            <div class="col-md-6"><strong>Email:</strong> {{ currentSupplier.email }}</div>
+            <div class="col-md-6"><strong>Contact Person:</strong> {{ currentSupplier.contactPerson }}</div>
+          </div>
+
+          <hr />
+          <strong>Address:</strong>
+          <p>
+            {{ currentSupplier.address?.street }},
+            {{ currentSupplier.address?.city }},
+            {{ currentSupplier.address?.state }},
+            {{ currentSupplier.address?.country }},
+            {{ currentSupplier.address?.postalCode }}
+          </p>
+        </div>
+
+        <!-- CONTACTS -->
+        <div *ngIf="activeTab === 'contacts'">
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th>Name</th><th>Role</th><th>Email</th><th>Phone</th><th>Preferences</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of contacts">
+                <td>{{ c.name }}</td>
+                <td>{{ c.role }}</td>
+                <td>{{ c.email }}</td>
+                <td>{{ c.phone }}</td>
+                <td>{{ c.preferences }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- PERFORMANCE -->
+        <div *ngIf="activeTab === 'performance'">
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th>Delivery %</th><th>Defects</th><th>Lead Time</th><th>Rating</th><th>Period</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of performances">
+                <td>{{ p.onTimeDeliveryPercent }}%</td>
+                <td>{{ p.defectRate }}</td>
+                <td>{{ p.averageLeadTime }}</td>
+                <td>{{ p.rating }}</td>
+                <td>{{ p.periodStart }} → {{ p.periodEnd }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- PAYMENTS -->
+        <div *ngIf="activeTab === 'payments'">
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th>Order</th><th>Invoice</th><th>Amount</th><th>Date</th><th>Mode</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of payments">
+                <td>{{ p.orderId }}</td>
+                <td>{{ p.invoiceId }}</td>
+                <td>{{ p.amount }}</td>
+                <td>{{ p.paymentDate }}</td>
+                <td>{{ p.paymentMode }}</td>
+                <td>{{ p.status }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- CONTRACTS -->
+        <div *ngIf="activeTab === 'contracts'">
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th>File</th><th>Effective</th><th>Expiry</th><th>Version</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of contracts">
+                <td>
+                  <a [href]="c.fileUrl" target="_blank">
+                    {{ getContractFileName(c.fileUrl) }}
+                  </a>
+                </td>
+                <td>{{ c.effectiveDate || '—' }}</td>
+                <td>{{ c.expiryDate || '—' }}</td>
+                <td>{{ c.version || '—' }}</td>
+                <td>
+                  <span [ngClass]="getContractStatusBadgeClass(c)">
+                    {{ getContractStatusLabel(c) }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- FOOTER -->
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showModal = false">Close</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
 
 <!-- Contract Preview Modal -->
 <div

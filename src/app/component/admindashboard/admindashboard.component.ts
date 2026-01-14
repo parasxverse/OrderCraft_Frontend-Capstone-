@@ -16,6 +16,8 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 // 🔽 add the profile dialog
 import { ProfileDialogComponent } from '../profile-dialog/profile-dialog.component';
 import { ChatBotComponent } from '../chat-bot/chat-bot.component';
+import { NotificationService, AdminNotification } from '../../services/notification.service';
+
 
 /* ---------- Styling helpers ---------- */
 const ROLE_COLORS = ['#6366F1', '#22C55E', '#F59E0B', '#EF4444', '#06B6D4', '#A855F7'];
@@ -50,6 +52,8 @@ const centerTextPlugin: Plugin<'doughnut'> = {
 Chart.register(centerTextPlugin);
 /* ------------------------------------ */
 
+
+
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
@@ -61,6 +65,8 @@ export class AdminDashboardComponent implements OnInit {
   private fb = inject(FormBuilder);
   private userService = inject(AdminUserService);
   private authService = inject(AuthService);
+  private notificationService = inject(NotificationService);
+
 
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
 
@@ -110,6 +116,18 @@ export class AdminDashboardComponent implements OnInit {
   // KPIs
   totalUsers = 0;
   activeUsers = 0;
+
+  notifications: AdminNotification[] = [];
+  unreadCount = 0;
+  showNotifications = false;
+
+  groupedNotifications = {
+  today: [] as AdminNotification[],
+  yesterday: [] as AdminNotification[],
+  older: [] as AdminNotification[]
+};
+
+
 
   // ---- Chart.js (ng2-charts v5+) ----
   rolePieType: 'doughnut' = 'doughnut';
@@ -162,6 +180,20 @@ export class AdminDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadAdminInfo();
+
+     // 🔔 notifications
+  this.notificationService.loadAll();
+  this.notificationService.connect();
+
+  this.notificationService.getNotifications()
+  .subscribe(n => {
+    this.notifications = this.filterOutAdminNotifications(n);
+    this.rebuildNotificationGroups();
+  });
+
+
+  this.notificationService.getUnreadCount()
+    .subscribe(c => this.unreadCount = c);
   }
 
   loadAdminInfo() {
@@ -376,12 +408,30 @@ export class AdminDashboardComponent implements OnInit {
     this.currentPage = 1;
   }
 
-  lockUnlockUser(userId: number, currentStatus: boolean) {
-    this.userService.lockUser(userId, !currentStatus).subscribe({
-      next: () => this.loadUsers(),
-      error: () => alert('Failed to update user lock status')
-    });
+  lockUnlockUser(user: any): void {
+
+  // 🚫 HARD BLOCK: ADMIN CANNOT BE LOCKED
+  if (user.roleName === 'ADMIN') {
+    this.errorMessage = 'Admin users cannot be locked.';
+    setTimeout(() => this.errorMessage = '', 4000);
+    return;
   }
+
+  this.userService.lockUser(user.id, !user.accountLocked).subscribe({
+    next: () => {
+      this.loadUsers();
+      this.successMessage = user.accountLocked
+        ? 'User unlocked successfully.'
+        : 'User locked successfully.';
+      setTimeout(() => this.successMessage = '', 4000);
+    },
+    error: () => {
+      this.errorMessage = 'Failed to update user lock status.';
+      setTimeout(() => this.errorMessage = '', 4000);
+    }
+  });
+}
+
 
   deleteUser(userId: number) {
     if (confirm('Are you sure you want to delete this user?')) {
@@ -422,6 +472,40 @@ export class AdminDashboardComponent implements OnInit {
     this.currentPage = page;
   }
 
+  private filterOutAdminNotifications(all: AdminNotification[]): AdminNotification[] {
+  if (!this.adminEmail) return all;
+
+  const adminEmailLower = this.adminEmail.toLowerCase();
+
+  return all.filter(n =>
+    !n.message?.toLowerCase().includes(adminEmailLower)
+  );
+}
+
+private rebuildNotificationGroups() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  this.groupedNotifications = { today: [], yesterday: [], older: [] };
+
+  for (const n of this.notifications) {
+    const d = new Date(n.createdAt);
+    d.setHours(0, 0, 0, 0);
+
+    if (+d === +today) {
+      this.groupedNotifications.today.push(n);
+    } else if (+d === +yesterday) {
+      this.groupedNotifications.yesterday.push(n);
+    } else {
+      this.groupedNotifications.older.push(n);
+    }
+  }
+}
+
+
   /* ---------- Profile dialog actions ---------- */
 
   openProfile(): void {
@@ -459,4 +543,30 @@ export class AdminDashboardComponent implements OnInit {
       }
     });
   }
+
+toggleNotifications() {
+  this.showNotifications = !this.showNotifications;
+
+  // 🧹 auto-mark all as read when opened
+  if (this.showNotifications) {
+    this.notifications
+      .filter(n => !n.read)
+      .forEach(n => {
+        this.notificationService.markRead(n.id!);
+        n.read = true;
+      });
+
+    this.unreadCount = 0;
+  }
 }
+
+
+markAsRead(n: AdminNotification) {
+  if (n.id && !n.read) {
+    this.notificationService.markRead(n.id);
+  }
+}
+
+}
+
+

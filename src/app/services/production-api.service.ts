@@ -221,6 +221,14 @@ downloadReportFile(format: 'pdf' | 'xlsx' | 'csv', from?: string, to?: string) {
     );
   }
 
+  listTasksBySchedule(scheduleId: number) {
+  return firstValueFrom(
+    this.http.get<ProductionTask[]>(
+      `${this.baseUrl}/api/production/tasks?scheduleId=${scheduleId}`
+    )
+  );
+}
+
 
   // ---------- REPORTING (timeline + summary) using /api/reports ----------
   /**

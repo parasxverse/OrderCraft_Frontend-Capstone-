@@ -1305,7 +1305,7 @@ export class InventoryApiService {
   }
 
 getSuppliers() {
-  return this.http.get<any[]>('http://localhost:8099/api/suppliers/all');
+  return this.http.get<any[]>('http://localhost:8099/api/suppliers');
 }
 createRawMaterial(data: any) {
   return this.http.post('http://localhost:8099/api/raw-materials', data);
@@ -1323,6 +1323,18 @@ listProductionRequests(status?: string) {
   return this.http.get<any[]>(`${API_BASE}/production/requests${p}`);
 }
 
+createProductionRequest(payload: {
+  productId: number;
+  productName?: string;
+  quantity: number;
+  reason: string;
+  neededBy?: string | null;
+}) {
+  return this.http.post(
+    `${API_BASE}/production/requests`,
+    payload
+  );
+}
 
 
 }

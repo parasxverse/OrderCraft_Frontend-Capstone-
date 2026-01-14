@@ -6,9 +6,56 @@
   </div>
 
   <div class="appbar-actions">
-    <button class="icon-btn" aria-label="Notifications">
-      <i class="bi bi-bell"></i>
-    </button>
+    <div class="notification-container">
+  <button class="icon-btn position-relative"
+          aria-label="Notifications"
+          (click)="toggleNotificationPanel()">
+    <i class="bi bi-bell"></i>
+
+    <!-- Unread badge -->
+    <span *ngIf="unreadNotificationCount > 0"
+          class="notif-badge">
+      {{ unreadNotificationCount }}
+    </span>
+  </button>
+
+  <!-- Notification Dropdown -->
+  <div class="notif-dropdown" *ngIf="notificationOpen">
+
+    <div class="notif-header">
+      <span>Procurement Notifications</span>
+      <button class="btn btn-link btn-sm"
+              (click)="markAllNotificationsRead()">
+        Mark all read
+      </button>
+    </div>
+
+    <div *ngIf="!notifications.length"
+         class="notif-empty">
+      No procurement notifications
+    </div>
+
+    <div *ngFor="let n of notifications"
+         class="notif-item"
+         [class.unread]="!n.read"
+         (click)="markNotificationRead(n)">
+
+      <div class="notif-title">
+        {{ n.type | titlecase }}
+      </div>
+
+      <div class="notif-msg">
+        {{ n.message }}
+      </div>
+
+      <div class="notif-time">
+        {{ n.createdAt | date:'short' }}
+      </div>
+
+    </div>
+
+  </div>
+</div>
 
     <div class="user-chip" title="{{ email }}" (click)="openProfile()">
       <img *ngIf="profileImage" [src]="getSafeUrl(profileImage)" class="avatar" alt="profile" />
@@ -31,15 +78,14 @@
 </header>
 
 <div class="layout">
+
   <!-- Sidebar -->
   <aside class="sidebar">
     <div class="sidebar-scroll">
       <ul class="menu">
 
         <li>
-          <a [routerLink]="['.']"
-             routerLinkActive="active"
-             [routerLinkActiveOptions]="{exact:true}">
+          <a [routerLink]="['.']" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
             <i class="bi bi-grid-1x2"></i>
             <span>Dashboard</span>
           </a>
@@ -61,7 +107,6 @@
 
         <li class="section">More actions</li>
 
-        <!-- Supplier Analytics -->
         <li>
           <a [routerLink]="['/procurement','analytics']" routerLinkActive="active">
             <i class="bi bi-bar-chart-fill"></i>
@@ -69,13 +114,13 @@
           </a>
         </li>
 
-        <!-- Auto-list actions -->
         <li *ngFor="let a of actions | slice:1">
           <a [routerLink]="[a.route]" routerLinkActive="active">
             <i [class]="a.icon"></i>
             <span>{{ a.label }}</span>
           </a>
         </li>
+
       </ul>
     </div>
 
@@ -87,16 +132,13 @@
   <!-- Main Content -->
   <main class="content">
 
-    <!-- ===============================
-         DASHBOARD HOME (DEFAULT)
-    =============================== -->
+    <!-- DASHBOARD PAGE -->
     <ng-container *ngIf="!isAnalyticsPage()">
       <div class="page-header">
         <h1>Order Management Dashboard</h1>
         <p class="subtitle">Welcome to your order management system</p>
       </div>
 
-      <!-- ORDER KPIs -->
       <section class="kpi-grid">
         <div class="kpi">
           <div class="kpi-icon bg-blue"><i class="bi bi-cart2"></i></div>
@@ -138,19 +180,16 @@
       </section>
     </ng-container>
 
-    <!-- ===============================
-         SUPPLIER ANALYTICS PAGE
-    =============================== -->
+    <!-- ANALYTICS PAGE -->
     <section class="surface mt-4 analytics-surface" *ngIf="isAnalyticsPage()">
 
-      <!-- Header -->
+      <!-- HEADER -->
       <div class="analytics-header d-flex justify-content-between align-items-center mb-3">
+
         <div>
           <div class="eyebrow text-uppercase">Insights • Suppliers</div>
           <h2 class="analytics-title mb-0">Supplier Analytics Overview</h2>
-          <p class="analytics-subtitle mb-0">
-            Track delivery performance, defects, lead time & rating trends.
-          </p>
+          
         </div>
 
         <div class="analytics-header-right">
@@ -159,14 +198,58 @@
             {{ supplierPerfBySupplier.length }} suppliers analyzed
           </span>
 
-          <!-- Export buttons -->
           <div class="export-buttons mt-2">
-            <button class="btn btn-primary btn-sm me-2" (click)="exportAnalyticsPdf()">
-              <i class="bi bi-file-earmark-pdf"></i> PDF Report
-            </button>
-            <button class="btn btn-outline-primary btn-sm" (click)="exportAnalyticsCsv()">
-              <i class="bi bi-filetype-csv"></i> CSV Export
-            </button>
+
+            <div class="filter-export-bar d-flex align-items-center justify-content-between mt-3 flex-wrap">
+
+  <!-- LEFT SIDE: Supplier + Date filters -->
+  <div class="d-flex align-items-center gap-3 flex-wrap">
+
+      <!-- Supplier Dropdown -->
+    <select class="form-select w-auto shadow-sm"
+        [(ngModel)]="selectedSupplierId"
+        style="margin-right:12px">
+
+    <!-- Placeholder -->
+    <option [ngValue]="null" disabled hidden class="placeholder-option">
+        Select Supplier
+    </option>
+
+    <!-- Suppliers -->
+    <option *ngFor="let s of supplierPerfBySupplier"
+            [ngValue]="s.supplierId">
+        {{ s.supplierName }}
+    </option>
+</select>
+
+
+
+      <!-- Date Range -->
+      <input type="date" class="form-control w-auto shadow-sm" [(ngModel)]="fromDate" style="margin-right:12px">
+      <input type="date" class="form-control w-auto shadow-sm" [(ngModel)]="toDate" style="margin-right:12px">
+
+  </div>
+
+  <!-- RIGHT SIDE: Export buttons -->
+  <div class="d-flex align-items-center gap-2 mt-4 mt-md-0">
+
+      <!-- SMART PDF BUTTON -->
+      <button class="btn btn-primary btn-sm shadow-sm"
+              (click)="handlePdfExport()" style="margin-right:12px">
+          <i class="bi bi-filetype-pdf"></i> PDF
+      </button>
+
+      <!-- SMART CSV BUTTON -->
+      <button class="btn btn-success btn-sm shadow-sm"
+              (click)="handleCsvExport()"style="margin-right:12px">
+          <i class="bi bi-filetype-csv"></i> CSV
+      </button>
+
+  </div>
+
+</div>
+
+
           </div>
         </div>
       </div>
@@ -178,8 +261,7 @@
       </div>
 
       <!-- No Data -->
-      <div *ngIf="!supplierAnalyticsLoading && !supplierPerfBySupplier.length"
-           class="analytics-empty">
+      <div *ngIf="!supplierAnalyticsLoading && !supplierPerfBySupplier.length" class="analytics-empty">
         <div class="empty-icon"><i class="bi bi-graph-up-arrow"></i></div>
         <div class="empty-title">No supplier performance data</div>
         <div class="empty-subtitle">
@@ -301,15 +383,26 @@
 
               <div class="card-body analytics-card-body">
                 <div class="chart-wrapper">
-                  <ngx-charts-bar-vertical
-                    [results]="topDeliveryChartData"
-                    [xAxis]="true"
-                    [yAxis]="true"
-                    [legend]="false"
-                    [roundEdges]="true"
-                    scheme="vivid"
-                    [animations]="true">
-                  </ngx-charts-bar-vertical>
+                 <ngx-charts-bar-horizontal
+  [results]="topDeliveryChartData"
+  [view]="[600, 260]"
+  [xAxis]="true"
+  [yAxis]="true"
+  [legend]="false"
+  [roundEdges]="true"
+  [animations]="true"
+  [showDataLabel]="true"
+ [dataLabelFormatting]="percentTick"
+
+  
+ 
+  [barPadding]="8"
+  [xScaleMin]="0"
+  [xScaleMax]="100"
+  [xAxisTickFormatting]="percentTick">
+  
+</ngx-charts-bar-horizontal>
+
                 </div>
               </div>
             </div>
@@ -329,14 +422,22 @@
               <div class="card-body analytics-card-body">
                 <div class="chart-wrapper">
                   <ngx-charts-bar-vertical
-                    [results]="riskySuppliersChartData"
-                    [xAxis]="true"
-                    [yAxis]="true"
-                    [legend]="false"
-                    [roundEdges]="true"
-                    scheme="vivid"
-                    [animations]="true">
-                  </ngx-charts-bar-vertical>
+  [results]="riskySuppliersChartData"
+  [view]="[600, 260]"
+  [xAxis]="true"
+  [yAxis]="true"
+  [legend]="false"
+  [roundEdges]="true"
+  [animations]="true"
+  scheme="fire"
+  [showDataLabel]="true"
+  [dataLabelFormatting]="percentTick"
+
+  [barPadding]="22"
+
+  [yAxisTickFormatting]="percentTick">
+</ngx-charts-bar-vertical>
+
                 </div>
               </div>
             </div>

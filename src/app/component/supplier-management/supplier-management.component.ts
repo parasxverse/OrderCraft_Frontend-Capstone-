@@ -40,6 +40,9 @@ export class SupplierManagementComponent implements OnInit {
   editMode = false;
   activeTab: 'details' | 'contacts' | 'performance' | 'payments' | 'contracts' = 'details';
 
+  viewMode = false; // true = view only, false = edit/new
+
+
   currentSupplier: Supplier = { name: '', address: {} };
 
   // Related data
@@ -145,6 +148,7 @@ export class SupplierManagementComponent implements OnInit {
   // ------------------------------
 
   openNewSupplier() {
+    this.viewMode = false;
     this.editMode = false;
     this.currentSupplier = { name: '', address: {} };
     this.resetTabsData();
@@ -157,6 +161,7 @@ export class SupplierManagementComponent implements OnInit {
   }
 
   openEditSupplier(s: Supplier) {
+    this.viewMode = false;
     this.editMode = true;
     this.currentSupplier = { ...s, address: { ...s.address } };
 
@@ -763,6 +768,29 @@ exportSupplierReportPdf() {
       a.click();
       window.URL.revokeObjectURL(url);
     });
+}
+
+openViewSupplier(s: Supplier) {
+  this.viewMode = true;
+  this.editMode = false;
+
+  this.currentSupplier = { ...s, address: { ...s.address } };
+  this.activeTab = 'details';
+  this.showModal = true;
+
+  if (s.id) {
+    this.loadContacts(s.id);
+    this.loadPerformance(s.id);
+    this.loadPayments(s.id);
+    this.loadContracts(s.id);
+  }
+}
+
+
+getContractFileName(url?: string): string {
+  if (!url) return 'No File';
+  const parts = url.split('/');
+  return parts[parts.length - 1] || 'No File';
 }
 
 
